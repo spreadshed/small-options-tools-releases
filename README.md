@@ -8,7 +8,7 @@ Every tool answers one question, runs without accounts or servers, and uses only
 
 | # | Tool | Format | Latest | Download |
 | --- | --- | --- | --- | --- |
-| 1 | Covered Call Evaluator & Log | Spreadsheet (Excel, Google Sheets, LibreOffice) | v1.1.1 | [tool01-covered-call-evaluator-log-v1.1.1.xlsx](https://github.com/spreadshed/small-options-tools-releases/releases/download/tool01-v1.1.1/tool01-covered-call-evaluator-log-v1.1.1.xlsx) |
+| 1 | Covered Call Evaluator & Log | Spreadsheet (Excel, Google Sheets, LibreOffice) | v1.2 | [tool01-covered-call-evaluator-log-v1.2.xlsx](https://github.com/spreadshed/small-options-tools-releases/releases/download/tool01-v1.2/tool01-covered-call-evaluator-log-v1.2.xlsx) |
 
 Every version and its release notes are listed under [Release notes](#release-notes) below.
 
@@ -24,9 +24,10 @@ The spreadsheets use formulas only: no macros, no add-ons, no internet connectio
 
 Checks a covered call before you sell it, then logs every leg and adds up your profit and loss.
 
-- **Evaluator:** two verdicts, assignment risk (PASS / WARN / FAIL) and trade quality (GO / CAUTION / NO-GO), plus the expected move over trading days to expiration
+- **Evaluator:** two verdicts, assignment risk (PASS / WARN / FAIL) and trade quality (GO / CAUTION / NO-GO), plus the expected move and Black-Scholes probabilities
 - **Trade Log:** one row per leg, with automatic position IDs, P/L and status
 - **Summary:** total, realized and open P/L, win rate and activity
+- **Positions:** one row per position with P/L, return on capital and days held
 - **Rules:** every threshold the checks use, plus the market holidays, all editable
 - **Example:** a filled-in log with two made-up trades
 
@@ -34,6 +35,7 @@ Checks a covered call before you sell it, then logs every leg and adds up your p
 
 | Tool | Version | Released | Notes |
 | --- | --- | --- | --- |
+| 1 | v1.2 | 2026-12-02 | [Tool 1 v1.2](release-notes/tool01-v1.2.md) |
 | 1 | v1.1.1 | 2026-12-02 | [Tool 1 v1.1.1](release-notes/tool01-v1.1.1.md) |
 | 1 | v1.1 | 2026-11-30 | [Tool 1 v1.1](release-notes/tool01-v1.1.md) |
 | 1 | v1.0 | 2026-11-24 | [Tool 1 v1.0](release-notes/tool01-v1.0.md) |
