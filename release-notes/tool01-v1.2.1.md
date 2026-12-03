@@ -14,4 +14,4 @@ Nothing else changed. If you already use v1.2, you can keep your file.
 
 Free for noncommercial use under the PolyForm Noncommercial License 1.0.0. Educational tool, not financial advice.
 
-SHA-256: `TBD`
+SHA-256: `2ac795597372550012bbf383869f088aeaadcffb5bef27f1782ccd1b33d9c498`
