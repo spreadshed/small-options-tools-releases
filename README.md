@@ -8,7 +8,7 @@ Every tool answers one question, runs without accounts or servers, and uses only
 
 | # | Tool | Format | Latest | Download |
 | --- | --- | --- | --- | --- |
-| 1 | Covered Call Evaluator & Log | Spreadsheet (Excel, Google Sheets, LibreOffice) | v1.2 | [tool01-covered-call-evaluator-log-v1.2.xlsx](https://github.com/spreadshed/small-options-tools-releases/releases/download/tool01-v1.2/tool01-covered-call-evaluator-log-v1.2.xlsx) |
+| 1 | Covered Call Evaluator & Log | Spreadsheet (Excel, Google Sheets, LibreOffice) | v1.2.1 | [tool01-covered-call-evaluator-log-v1.2.1.xlsx](https://github.com/spreadshed/small-options-tools-releases/releases/download/tool01-v1.2.1/tool01-covered-call-evaluator-log-v1.2.1.xlsx) |
 
 Every version and its release notes are listed under [Release notes](#release-notes) below.
 
@@ -35,6 +35,7 @@ Checks a covered call before you sell it, then logs every leg and adds up your p
 
 | Tool | Version | Released | Notes |
 | --- | --- | --- | --- |
+| 1 | v1.2.1 | 2026-12-03 | [Tool 1 v1.2.1](release-notes/tool01-v1.2.1.md) |
 | 1 | v1.2 | 2026-12-02 | [Tool 1 v1.2](release-notes/tool01-v1.2.md) |
 | 1 | v1.1.1 | 2026-12-02 | [Tool 1 v1.1.1](release-notes/tool01-v1.1.1.md) |
 | 1 | v1.1 | 2026-11-30 | [Tool 1 v1.1](release-notes/tool01-v1.1.md) |
