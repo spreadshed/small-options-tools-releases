@@ -1,5 +1,7 @@
 # Tool 1: Covered Call Evaluator & Log v1.1
 
+**Replaced by [v1.1.1](tool01-v1.1.1.md):** v1.1 left out parts of v1.0, such as the Input check and the Example tab. Please use v1.1.1.
+
 A free spreadsheet that checks a covered call before you sell it, then logs every leg and tracks your P/L. v1.1 lets you set your own rules.
 
 **Download:** [tool01-covered-call-evaluator-log-v1.1.xlsx](https://github.com/spreadshed/small-options-tools-releases/releases/download/tool01-v1.1/tool01-covered-call-evaluator-log-v1.1.xlsx)
