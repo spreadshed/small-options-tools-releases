@@ -24,4 +24,4 @@ A fix release for v1.1. Please use this file instead of v1.1.
 
 Free for noncommercial use under the PolyForm Noncommercial License 1.0.0. Educational tool, not financial advice.
 
-SHA-256: `TBD`
+SHA-256: `b4ff40b2b5604955c11224f163311a74b58eea52ae9ceaa139f05e7715195fde`
