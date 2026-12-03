@@ -35,7 +35,7 @@ Checks a covered call before you sell it, then logs every leg and adds up your p
 
 | Tool | Version | Released | Notes |
 | --- | --- | --- | --- |
-| 1 | v1.2 | YYYY-MM-DD | [Tool 1 v1.2](release-notes/tool01-v1.2.md) |
+| 1 | v1.2 | 2026-12-02 | [Tool 1 v1.2](release-notes/tool01-v1.2.md) |
 | 1 | v1.1.1 | 2026-12-02 | [Tool 1 v1.1.1](release-notes/tool01-v1.1.1.md) |
 | 1 | v1.1 | 2026-11-30 | [Tool 1 v1.1](release-notes/tool01-v1.1.md) |
 | 1 | v1.0 | 2026-11-24 | [Tool 1 v1.0](release-notes/tool01-v1.0.md) |

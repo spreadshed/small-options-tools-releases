@@ -23,4 +23,4 @@ A free spreadsheet that checks a covered call before you sell it, then logs ever
 
 Free for noncommercial use under the PolyForm Noncommercial License 1.0.0. Educational tool, not financial advice.
 
-SHA-256: `TBD`
+SHA-256: `0e38ae11c37ae3b4d0402b629cf5ebd4cb2b86c430218b0db774631d54d0ec4f`
