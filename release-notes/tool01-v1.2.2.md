@@ -23,4 +23,4 @@ A fix release for v1.2.1, from an end-to-end test in Google Sheets and LibreOffi
 
 Free for noncommercial use under the PolyForm Noncommercial License 1.0.0. Educational tool, not financial advice.
 
-SHA-256: `TBD`
+SHA-256: `7b84e2d2ebf360a0b55d8d10cc09993a8ea831229c78d8fd52e7ea63137a8203`
