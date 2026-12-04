@@ -1,5 +1,7 @@
 # Tool 1: Covered Call Evaluator & Log v1.2.1
 
+**Replaced by [v1.2.2](tool01-v1.2.2.md):** fixes from an end-to-end test, among them a same-day expiration that asked for inputs and Summary counts that counted opening legs instead of positions. Please use v1.2.2.
+
 A small update to v1.2: a better example trade.
 
 **Download:** [tool01-covered-call-evaluator-log-v1.2.1.xlsx](https://github.com/spreadshed/small-options-tools-releases/releases/download/tool01-v1.2.1/tool01-covered-call-evaluator-log-v1.2.1.xlsx)
