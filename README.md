@@ -42,9 +42,9 @@ Checks a covered call before you sell it, then logs every leg and adds up your p
 
 What each option Greek measures, and what it does to your option's price. Move a slider and watch the numbers change.
 
-- **Dial the Greeks:** set delta, gamma, theta, vega and rho, choose short or long, and see the estimated price change for a stock move, days passing, an IV change or a rate change
+- **Dial the Greeks:** choose call or put and short or long, set delta, gamma, theta, vega and rho, and see the estimated price change for a stock move, days passing, an IV change or a rate change
 - **Five Greek cards:** what each Greek measures, its sign for long and short calls and puts, a rule of thumb, the formula and a chart
-- **GR1 theta/gamma balance (PASS / WARN / FAIL):** whether a typical day's move costs you more in gamma than the theta you collect
+- **GR1 theta/gamma balance (PASS / WARN / FAIL):** whether the moves you expect cost a seller more in gamma than the theta collected, or earn a buyer enough to pay the theta
 - **Worked example:** a short 30-day call, with every Greek in dollars per contract
 - **One-page poster:** prints on a single landscape page
 
