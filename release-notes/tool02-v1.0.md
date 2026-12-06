@@ -16,4 +16,4 @@ A one-page cheatsheet of the option Greeks that you can play with: move a slider
 
 Free for noncommercial use under the PolyForm Noncommercial License 1.0.0. Educational tool, not financial advice.
 
-SHA-256: `TBD`
+SHA-256: `0bbb43e797dc0ef26b5f3f203948b2e44ba0b442e678196df22b9f163ddba88a`
