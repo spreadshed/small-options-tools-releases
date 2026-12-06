@@ -54,7 +54,7 @@ What each option Greek measures, and what it does to your option's price. Move a
 
 | Tool | Version | Released | Notes |
 | --- | --- | --- | --- |
-| 2 | v1.1 | YYYY-MM-DD | [Tool 2 v1.1](release-notes/tool02-v1.1.md) |
+| 2 | v1.1 | 2026-12-05 | [Tool 2 v1.1](release-notes/tool02-v1.1.md) |
 | 1 | v1.2.2 | 2026-12-03 | [Tool 1 v1.2.2](release-notes/tool01-v1.2.2.md) |
 
 ## License

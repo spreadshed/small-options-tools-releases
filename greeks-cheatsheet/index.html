@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="What each option Greek means and what it does to your option's price. Prints as a one-page poster.">
-<title>Greeks Cheatsheet v1.0</title>
+<title>Greeks Cheatsheet v1.1</title>
 <style>
 /* One color per Greek, always next to its name. Red, amber and green are only for PASS / WARN / FAIL. */
 :root {
@@ -32,6 +32,20 @@ th { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
 .box { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-width: 0; }
 .dial { grid-column: span 2; }
+.rules { display: grid; gap: 10px; align-content: start; min-width: 0; }
+
+/* Mode switch: Dial the market (Black-Scholes computes the Greeks) or Dial the Greeks (typed) */
+.modes { display: flex; gap: 4px; margin-bottom: 4px; }
+.modes label { display: flex; align-items: center; gap: 4px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; color: var(--muted); }
+.modes label:has(input:checked) { border-color: var(--band); color: var(--ink); background: var(--soft); }
+.modes h2 { margin: 0; color: inherit; }
+body[data-mode="market"] .only-greeks, body[data-mode="greeks"] .only-market { display: none !important; }
+body[data-mode="market"] .greek-input input[type="range"] { display: none; }
+body[data-mode="market"] .greek-input input[type="number"] { border-color: transparent; background: var(--soft); font-weight: 700; }
+.market { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 6px 0; font-size: 0.85rem; }
+.market .field { display: grid; gap: 2px; align-content: start; }
+.market .field input[type="range"] { width: 100%; }
+.market output { font-weight: 700; padding: 1px 0; }
 
 /* Greek colors */
 [data-greek="delta"] { --c: var(--delta); }
@@ -82,8 +96,8 @@ button { font: inherit; padding: 3px 10px; border: 1px solid var(--line); border
 .example .kv td:first-child { white-space: nowrap; }
 
 .rule .inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; font-size: 0.85rem; }
-.kv td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
-.example .kv td:last-child { text-align: left; }
+.kv td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.example .kv td:last-child { text-align: left; white-space: normal; }
 .thresholds, .note { color: var(--muted); font-size: 0.8rem; }
 .meaning { font-weight: 600; }
 .verdict { margin-left: auto; padding: 1px 10px; border-radius: 4px; font-size: 0.9rem; font-weight: 700; }
@@ -100,6 +114,8 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4p
   .dial { grid-column: auto; }
   .band { flex-direction: column; align-items: flex-start; }
   .brand { text-align: left; }
+  .market { grid-template-columns: repeat(2, 1fr); }
+  .modes { flex-wrap: wrap; }
 }
 
 /* Demo mode (developer only): fixed recording frame and captions */
@@ -115,6 +131,14 @@ body.demo .demo-active { outline: 3px solid var(--c, var(--band)); outline-offse
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .grid { grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
   .dial { grid-column: span 2; }
+  .rules { gap: 6px; }
+  th, td { padding-top: 1px; padding-bottom: 1px; }
+  .rule .inputs input[type="number"] { display: inline; width: 6em; }
+  .try { display: none; } /* the Dial table shows every value */
+  .modes label:has(input:not(:checked)) { display: none; }
+  .modes input[type="radio"] { display: none; }
+  .modes label { border: none; padding: 0; }
+  .market { margin: 3px 0; }
   .box { break-inside: avoid; padding: 6px 8px; }
   .band { padding: 6px 12px; }
   input[type="range"], button, #demo-caption, .range-notes { display: none !important; }
@@ -131,19 +155,22 @@ body.demo .demo-active { outline: 3px solid var(--c, var(--band)); outline-offse
 </style>
 </head>
 <body>
-<!-- Greeks Cheatsheet v1.0 (2026-12-05). Required Notice: Copyright 2026 spreadshed (https://github.com/spreadshed). Free for noncommercial use under the PolyForm Noncommercial License 1.0.0: https://polyformproject.org/licenses/noncommercial/1.0.0 -->
+<!-- Greeks Cheatsheet v1.1 (2026-12-05). Required Notice: Copyright 2026 spreadshed (https://github.com/spreadshed). Free for noncommercial use under the PolyForm Noncommercial License 1.0.0: https://polyformproject.org/licenses/noncommercial/1.0.0 -->
 <header class="band">
   <div>
     <h1>Greeks Cheatsheet</h1>
     <p class="sub">What each Greek measures, and what it does to your option's price. Move a slider and watch the numbers change.</p>
   </div>
-  <div class="brand">@TheSpreadShed<span>v1.0</span></div>
+  <div class="brand">@TheSpreadShed<span>v1.1</span></div>
 </header>
 
 <main class="grid">
   <section class="box dial" id="dial">
-    <h2>Dial the Greeks</h2>
-    <p class="lead">Enter the Greeks of <b>one long option, per share</b>, as your broker quotes them, and a market change. Short or Long only flips your P/L. The shortcut estimates the new option price:
+    <div class="modes" role="radiogroup" aria-label="Mode">
+      <label><input type="radio" name="mode" id="mode-market" value="market" checked> <h2>Dial the market</h2></label>
+      <label><input type="radio" name="mode" id="mode-greeks" value="greeks"> <h2>Dial the Greeks</h2></label>
+    </div>
+    <p class="lead"><span class="only-market">Enter one option's market. Black-Scholes (no dividends) works out the Greeks of <b>one long option, per share</b>; Short or Long only flips your P/L.</span><span class="only-greeks">Enter the Greeks of <b>one long option, per share</b>, as your broker quotes them. Short or Long only flips your P/L.</span> Then set a market change. The shortcut estimates the new option price:
       <code class="formula">dP ≈ <b data-greek="delta">Δ</b>·dS + ½<b data-greek="gamma">Γ</b>·dS² + <b data-greek="theta">Θ</b>·dt + <b data-greek="vega">V</b>·dσ + <b data-greek="rho">ρ</b>·dr</code></p>
     <div class="position">
       <span>Option:</span>
@@ -154,39 +181,53 @@ body.demo .demo-active { outline: 3px solid var(--c, var(--band)); outline-offse
       <label><input type="radio" name="side" id="side-long" value="1"> Long (you bought it)</label>
       <button type="button" id="reset">Reset to the sample</button>
     </div>
+    <div class="market only-market"><label class="field"><span>Stock ($)</span><input type="range" data-key="stock" min="1" max="1000" step="0.01" aria-label="Stock ($)"><input type="number" data-key="stock" min="1" max="1000" step="0.01" aria-label="Stock ($) value"></label><label class="field"><span>Strike ($)</span><input type="range" data-key="strike" min="1" max="1000" step="0.01" aria-label="Strike ($)"><input type="number" data-key="strike" min="1" max="1000" step="0.01" aria-label="Strike ($) value"></label><label class="field"><span>Days to expiry</span><input type="range" data-key="days" min="1" max="730" step="1" aria-label="Days to expiry"><input type="number" data-key="days" min="1" max="730" step="1" aria-label="Days to expiry value"></label><label class="field"><span>IV (%)</span><input type="range" data-key="iv" min="1" max="200" step="0.5" aria-label="IV (%)"><input type="number" data-key="iv" min="1" max="200" step="0.5" aria-label="IV (%) value"></label><label class="field"><span>Rate (%)</span><input type="range" data-key="rate" min="0" max="10" step="0.25" aria-label="Rate (%)"><input type="number" data-key="rate" min="0" max="10" step="0.25" aria-label="Rate (%) value"></label><div class="field"><span>Premium / share</span><output id="premium"></output></div></div>
     <ul class="warnings" id="warnings" hidden></ul>
     <ul class="range-notes" id="range-notes" hidden></ul>
     <table class="parts">
-      <thead><tr><th>Greek</th><th>Market change</th><th>Option price change / share</th><th>Your P/L / contract</th></tr></thead>
+      <thead><tr><th>Greek</th><th>Value / share</th><th>Market change</th><th>Option price change / share</th><th>Your P/L / contract</th></tr></thead>
       <tbody>
-        <tr data-greek="delta"><td><b>Δ Delta</b></td><td id="ch-delta"></td><td id="p-delta"></td><td id="pl-delta"></td></tr>
-        <tr data-greek="gamma"><td><b>Γ Gamma</b></td><td id="ch-gamma"></td><td id="p-gamma"></td><td id="pl-gamma"></td></tr>
-        <tr data-greek="theta"><td><b>Θ Theta</b></td><td id="ch-theta"></td><td id="p-theta"></td><td id="pl-theta"></td></tr>
-        <tr data-greek="vega"><td><b>V Vega</b></td><td id="ch-vega"></td><td id="p-vega"></td><td id="pl-vega"></td></tr>
-        <tr data-greek="rho"><td><b>ρ Rho</b></td><td id="ch-rho"></td><td id="p-rho"></td><td id="pl-rho"></td></tr>
+        <tr data-greek="delta"><td><b>Δ Delta</b></td><td id="v-delta"></td><td id="ch-delta"></td><td id="p-delta"></td><td id="pl-delta"></td></tr>
+        <tr data-greek="gamma"><td><b>Γ Gamma</b></td><td id="v-gamma"></td><td id="ch-gamma"></td><td id="p-gamma"></td><td id="pl-gamma"></td></tr>
+        <tr data-greek="theta"><td><b>Θ Theta</b></td><td id="v-theta"></td><td id="ch-theta"></td><td id="p-theta"></td><td id="pl-theta"></td></tr>
+        <tr data-greek="vega"><td><b>V Vega</b></td><td id="v-vega"></td><td id="ch-vega"></td><td id="p-vega"></td><td id="pl-vega"></td></tr>
+        <tr data-greek="rho"><td><b>ρ Rho</b></td><td id="v-rho"></td><td id="ch-rho"></td><td id="p-rho"></td><td id="pl-rho"></td></tr>
       </tbody>
-      <tfoot><tr><td><b>Total</b></td><td></td><td id="p-total"></td><td id="pl-total"></td></tr></tfoot>
+      <tfoot><tr><td><b>Total</b></td><td></td><td></td><td id="p-total"></td><td id="pl-total"></td></tr></tfoot>
     </table>
     <p class="summary" id="summary"></p>
   </section>
 
+  <div class="rules">
   <section class="box rule" id="gr1">
     <h2>GR1 Theta/gamma balance <span class="verdict" id="gr1-verdict"></span></h2>
     <p id="gr1-intro"></p>
-    <p>Break-even move: the daily stock move at which gamma's P/L equals one day's theta, √(2·|Θ| / Γ). Compare it with the move you expect.</p>
     <div class="inputs">
       <label>Stock price ($) <input type="number" id="gr1-stock" data-key="stock" min="0.01" step="0.01"></label>
       <label>Expected volatility (%) <input type="number" id="gr1-vol" data-key="vol" min="0.5" max="500" step="0.5"></label>
     </div>
     <table class="kv">
-      <tr><td>Break-even daily move</td><td id="gr1-be"></td></tr>
+      <tr class="only-market"><td>Theta without interest, Θ + r·(S·Δ − P) / 365</td><td id="gr1-theta"></td></tr>
+      <tr><td>Break-even daily move: gamma's P/L = one day's theta, √(2·|Θ| / Γ)</td><td id="gr1-be"></td></tr>
       <tr><td>Expected daily move (stock × volatility / √365)</td><td id="gr1-move"></td></tr>
       <tr><td id="gr1-ratio-label">Ratio</td><td id="gr1-ratio"></td></tr>
     </table>
-    <p class="thresholds">PASS ≥ 1.00x · WARN 0.75x to 1.00x · FAIL below 0.75x. Expected volatility: your view, for example the stock's historical volatility. If you enter the option's own IV, a fairly priced short-dated option scores about 1.00x: a lower volatility favors sellers, a higher one buyers. Theta also holds interest, so at higher rates and for long-dated options a fairly priced put leans toward the buyer and a call toward the seller.</p>
+    <p class="thresholds">PASS ≥ 1.00x · WARN 0.75x to 1.00x · FAIL below 0.75x. Expected volatility is your view, for example the stock's historical volatility. With the option's own IV, a fairly priced option scores about 1.00x<span class="only-greeks"> if it is short-dated and rates are low (theta also holds interest: a fair put leans toward the buyer, a call toward the seller)</span>: a lower volatility favors sellers, a higher one buyers.</p>
     <p class="meaning" id="gr1-meaning"></p>
     <p class="note" id="gr1-caveat" hidden></p>
   </section>
+
+  <section class="box rule" id="gr2">
+    <h2>GR2 Delta after a move against you <span class="verdict" id="gr2-verdict"></span></h2>
+    <p id="gr2-intro"></p>
+    <table class="kv">
+      <tr><td>Delta now</td><td id="gr2-now"></td></tr>
+      <tr><td id="gr2-after-label">Delta after the move</td><td id="gr2-after"></td></tr>
+    </table>
+    <p class="thresholds">|Delta| after the move: PASS ≤ 0.30 · WARN ≤ 0.40 · FAIL above 0.40.</p>
+    <p class="meaning" id="gr2-meaning"></p>
+  </section>
+  </div>
 
   <section class="box card" data-greek="delta" id="card-delta">
     <h2><span class="symbol">Δ</span> Delta</h2>
@@ -198,7 +239,7 @@ body.demo .demo-active { outline: 3px solid var(--c, var(--band)); outline-offse
     <p class="thumb">Often read as the chance of finishing in the money (|delta| 0.30 ≈ 30%); strictly that&#x27;s N(d2), a bit lower: 0.28 for the sample. Also the shares the option behaves like: 0.30 × 100 = 30.</p>
     <pre class="formula">Call: Δ = N(d1)
 Put:  Δ = N(d1) − 1</pre>
-    <div class="try"><b>Try it</b><label class="slider"><span>Δ delta</span><input type="range" data-key="delta" min="-1" max="1" step="0.0001" aria-label="Δ delta"><input type="number" data-key="delta" min="-1" max="1" step="0.0001" aria-label="Δ delta value"></label><label class="slider"><span>Stock move ($)</span><input type="range" data-key="dS" min="-10" max="10" step="0.01" aria-label="Stock move ($)"><input type="number" data-key="dS" min="-10" max="10" step="0.01" aria-label="Stock move ($) value"></label></div>
+    <div class="try"><b>Try it</b><label class="slider greek-input"><span>Δ delta</span><input type="range" data-key="delta" min="-1" max="1" step="0.0001" aria-label="Δ delta"><input type="number" data-key="delta" min="-1" max="1" step="0.0001" aria-label="Δ delta value"></label><label class="slider"><span>Stock move ($)</span><input type="range" data-key="dS" min="-10" max="10" step="0.01" aria-label="Stock move ($)"><input type="number" data-key="dS" min="-10" max="10" step="0.01" aria-label="Stock move ($) value"></label></div>
   </section>
   <section class="box card" data-greek="gamma" id="card-gamma">
     <h2><span class="symbol">Γ</span> Gamma</h2>
@@ -210,7 +251,7 @@ Put:  Δ = N(d1) − 1</pre>
     <p class="thumb">Highest at the money and close to expiration. Short-dated sellers feel it most: every move pushes delta against them.</p>
     <pre class="formula">Γ = N&#x27;(d1) / (S · σ · √T)
 same for calls and puts</pre>
-    <div class="try"><b>Try it</b><label class="slider"><span>Γ gamma</span><input type="range" data-key="gamma" min="0" max="0.5" step="0.0001" aria-label="Γ gamma"><input type="number" data-key="gamma" min="0" max="0.5" step="0.0001" aria-label="Γ gamma value"></label><label class="slider"><span>Stock move ($)</span><input type="range" data-key="dS" min="-10" max="10" step="0.01" aria-label="Stock move ($)"><input type="number" data-key="dS" min="-10" max="10" step="0.01" aria-label="Stock move ($) value"></label></div>
+    <div class="try"><b>Try it</b><label class="slider greek-input"><span>Γ gamma</span><input type="range" data-key="gamma" min="0" max="0.5" step="0.0001" aria-label="Γ gamma"><input type="number" data-key="gamma" min="0" max="0.5" step="0.0001" aria-label="Γ gamma value"></label><label class="slider"><span>Stock move ($)</span><input type="range" data-key="dS" min="-10" max="10" step="0.01" aria-label="Stock move ($)"><input type="number" data-key="dS" min="-10" max="10" step="0.01" aria-label="Stock move ($) value"></label></div>
   </section>
   <section class="box card" data-greek="theta" id="card-theta">
     <h2><span class="symbol">Θ</span> Theta</h2>
@@ -223,7 +264,7 @@ same for calls and puts</pre>
     <pre class="formula">Call: Θ = −S·N&#x27;(d1)·σ/(2√T) − r·K·e^(−rT)·N(d2)
 Put:  Θ = −S·N&#x27;(d1)·σ/(2√T) + r·K·e^(−rT)·N(−d2)
 per year; ÷ 365 per day</pre>
-    <div class="try"><b>Try it</b><label class="slider"><span>Θ theta ($/day)</span><input type="range" data-key="theta" min="-1" max="0.1" step="0.0001" aria-label="Θ theta ($/day)"><input type="number" data-key="theta" min="-1" max="0.1" step="0.0001" aria-label="Θ theta ($/day) value"></label><label class="slider"><span>Days passed</span><input type="range" data-key="dt" min="0" max="30" step="1" aria-label="Days passed"><input type="number" data-key="dt" min="0" max="30" step="1" aria-label="Days passed value"></label></div>
+    <div class="try"><b>Try it</b><label class="slider greek-input"><span>Θ theta ($/day)</span><input type="range" data-key="theta" min="-1" max="0.1" step="0.0001" aria-label="Θ theta ($/day)"><input type="number" data-key="theta" min="-1" max="0.1" step="0.0001" aria-label="Θ theta ($/day) value"></label><label class="slider"><span>Days passed</span><input type="range" data-key="dt" min="0" max="30" step="1" aria-label="Days passed"><input type="number" data-key="dt" min="0" max="30" step="1" aria-label="Days passed value"></label></div>
   </section>
   <section class="box card" data-greek="vega" id="card-vega">
     <h2><span class="symbol">V</span> Vega</h2>
@@ -235,7 +276,7 @@ per year; ÷ 365 per day</pre>
     <p class="thumb">Longer-dated options carry more vega. IV often drops right after earnings (IV crush), which helps sellers and hurts buyers.</p>
     <pre class="formula">V = S · N&#x27;(d1) · √T
 same for calls and puts; ÷ 100 per point</pre>
-    <div class="try"><b>Try it</b><label class="slider"><span>V vega ($/IV pt)</span><input type="range" data-key="vega" min="0" max="2" step="0.0001" aria-label="V vega ($/IV pt)"><input type="number" data-key="vega" min="0" max="2" step="0.0001" aria-label="V vega ($/IV pt) value"></label><label class="slider"><span>IV change (pts)</span><input type="range" data-key="dIV" min="-10" max="10" step="0.5" aria-label="IV change (pts)"><input type="number" data-key="dIV" min="-10" max="10" step="0.5" aria-label="IV change (pts) value"></label></div>
+    <div class="try"><b>Try it</b><label class="slider greek-input"><span>V vega ($/IV pt)</span><input type="range" data-key="vega" min="0" max="2" step="0.0001" aria-label="V vega ($/IV pt)"><input type="number" data-key="vega" min="0" max="2" step="0.0001" aria-label="V vega ($/IV pt) value"></label><label class="slider"><span>IV change (pts)</span><input type="range" data-key="dIV" min="-10" max="10" step="0.5" aria-label="IV change (pts)"><input type="number" data-key="dIV" min="-10" max="10" step="0.5" aria-label="IV change (pts) value"></label></div>
   </section>
   <section class="box card" data-greek="rho" id="card-rho">
     <h2><span class="symbol">ρ</span> Rho</h2>
@@ -248,7 +289,7 @@ same for calls and puts; ÷ 100 per point</pre>
     <pre class="formula">Call: ρ = K·T·e^(−rT)·N(d2)
 Put:  ρ = −K·T·e^(−rT)·N(−d2)
 ÷ 100 per point</pre>
-    <div class="try"><b>Try it</b><label class="slider"><span>ρ rho ($/rate pt)</span><input type="range" data-key="rho" min="-3" max="3" step="0.0001" aria-label="ρ rho ($/rate pt)"><input type="number" data-key="rho" min="-3" max="3" step="0.0001" aria-label="ρ rho ($/rate pt) value"></label><label class="slider"><span>Rate change (pts)</span><input type="range" data-key="dr" min="-2" max="2" step="0.25" aria-label="Rate change (pts)"><input type="number" data-key="dr" min="-2" max="2" step="0.25" aria-label="Rate change (pts) value"></label></div>
+    <div class="try"><b>Try it</b><label class="slider greek-input"><span>ρ rho ($/rate pt)</span><input type="range" data-key="rho" min="-3" max="3" step="0.0001" aria-label="ρ rho ($/rate pt)"><input type="number" data-key="rho" min="-3" max="3" step="0.0001" aria-label="ρ rho ($/rate pt) value"></label><label class="slider"><span>Rate change (pts)</span><input type="range" data-key="dr" min="-2" max="2" step="0.25" aria-label="Rate change (pts)"><input type="number" data-key="dr" min="-2" max="2" step="0.25" aria-label="Rate change (pts) value"></label></div>
   </section>
 
   <section class="box example">
@@ -261,26 +302,103 @@ Put:  ρ = −K·T·e^(−rT)·N(−d2)
       <tr data-greek="vega"><td>V 0.1016</td><td>IV up 1 point: the call gains $10.16.</td></tr>
       <tr data-greek="rho"><td>ρ 0.0244</td><td>Rates up 1 point: the call gains $2.44.</td></tr>
     </table>
+    <p>GR1: 1.03x PASS from the broker's theta; 1.00x once interest is taken out (Market mode). GR2: delta 0.38 after a $1.57 rise, WARN.</p>
     <p class="note">Second-order Greeks, not covered here: vanna (delta vs IV), charm (delta vs time), vomma (vega vs IV).</p>
   </section>
 </main>
 
 <footer>
-  <span>Greeks Cheatsheet v1.0 · 2026-12-05</span>
+  <span>Greeks Cheatsheet v1.1 · 2026-12-05</span>
   <span>Educational tool, not financial advice. Always confirm numbers with your broker.</span>
   <span>Required Notice: Copyright 2026 spreadshed (https://github.com/spreadshed). Free for noncommercial use under the PolyForm Noncommercial License 1.0.0: https://polyformproject.org/licenses/noncommercial/1.0.0</span>
 </footer>
 <div id="demo-caption" hidden></div>
 <script>
 "use strict";
-const SAMPLE = {delta: 0.3135, gamma: 0.0412, theta: -0.0541, vega: 0.1016, rho: 0.0244, dS: 1.0, dt: 1, dIV: 0.0, dr: 0.0, side: -1, kind: 'call', stock: 100.0, vol: 30.0};
-// Greeks Cheatsheet. build.py puts "use strict" and SAMPLE above this line.
+const SAMPLE = {mode: 'market', stock: 100.0, strike: 105.0, days: 30, iv: 30.0, rate: 4.0, delta: 0.3135, gamma: 0.0412, theta: -0.0541, vega: 0.1016, rho: 0.0244, dS: 1.0, dt: 1, dIV: 0.0, dr: 0.0, side: -1, kind: 'call', vol: 30.0};
+// Black-Scholes for European options on a stock without dividends. Shared by the browser apps:
+// their build.py inlines this file above the app's own script. Pure functions, no page access.
+//
+// Units: stock and strike in $, days in calendar days (T = days / 365), sigma and rate as decimals
+// (0.30 for 30%). Greeks are per share: theta per calendar day, vega per IV point, rho per rate point.
+
+const BS = (() => {
+  const DAYS_PER_YEAR = 365;
+
+  // Standard normal density
+  function n(x) {
+    return Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI);
+  }
+
+  // Standard normal distribution, double precision (Hart 1968, as given by G. West 2005)
+  function N(x) {
+    const z = Math.abs(x);
+    let c = 0;
+    if (z <= 37) {
+      const e = Math.exp(-0.5 * z * z);
+      if (z < 7.07106781186547) {
+        let num = 3.52624965998911e-2 * z + 0.700383064443688;
+        num = num * z + 6.37396220353165;
+        num = num * z + 33.912866078383;
+        num = num * z + 112.079291497871;
+        num = num * z + 221.213596169931;
+        num = num * z + 220.206867912376;
+        let den = 8.83883476483184e-2 * z + 1.75566716318264;
+        den = den * z + 16.064177579207;
+        den = den * z + 86.7807322029461;
+        den = den * z + 296.564248779674;
+        den = den * z + 637.333633378831;
+        den = den * z + 793.826512519948;
+        den = den * z + 440.413735824752;
+        c = (e * num) / den;
+      } else {
+        let b = z + 0.65;
+        b = z + 4 / b;
+        b = z + 3 / b;
+        b = z + 2 / b;
+        b = z + 1 / b;
+        c = e / b / 2.506628274631;
+      }
+    }
+    return x > 0 ? 1 - c : c;
+  }
+
+  // Price and Greeks of one option, per share. Returns null when an input is out of range.
+  function greeks({ stock, strike, days, sigma, rate, kind }) {
+    if (!(stock > 0 && strike > 0 && days > 0 && sigma > 0 && Number.isFinite(rate))) return null;
+    const T = days / DAYS_PER_YEAR;
+    const sqrtT = Math.sqrt(T);
+    const d1 = (Math.log(stock / strike) + (rate + 0.5 * sigma * sigma) * T) / (sigma * sqrtT);
+    const d2 = d1 - sigma * sqrtT;
+    const disc = strike * Math.exp(-rate * T);
+    const call = kind !== "put";
+    const price = call ? stock * N(d1) - disc * N(d2) : disc * N(-d2) - stock * N(-d1);
+    const decay = (-stock * n(d1) * sigma) / (2 * sqrtT);
+    return {
+      price,
+      delta: call ? N(d1) : N(d1) - 1,
+      gamma: n(d1) / (stock * sigma * sqrtT),
+      theta: (call ? decay - rate * disc * N(d2) : decay + rate * disc * N(-d2)) / DAYS_PER_YEAR,
+      vega: (stock * n(d1) * sqrtT) / 100,
+      rho: (call ? disc * T * N(d2) : -disc * T * N(-d2)) / 100,
+      d1,
+      d2,
+    };
+  }
+
+  return { N, n, greeks, DAYS_PER_YEAR };
+})();
+
+// Greeks Cheatsheet. build.py puts "use strict", SAMPLE and shared/bs.js (BS) above this line.
 // No storage, no network: everything stays on this page.
 
 const GREEKS = ["delta", "gamma", "theta", "vega", "rho"];
 const DAYS_PER_YEAR = 365; // calendar days, the same basis as theta per day
 const GR1_PASS = 1.0;
 const GR1_WARN = 0.75;
+const GR2_PASS = 0.3;
+const GR2_WARN = 0.4;
+const MARKET_KEYS = ["stock", "strike", "days", "iv", "rate"];
 // Each card's chart: the market change it plots and its range
 const CHART_X = { delta: ["dS", -10, 10], gamma: ["dS", -10, 10], theta: ["dt", 0, 30], vega: ["dIV", -10, 10], rho: ["dr", -2, 2] };
 
@@ -313,16 +431,43 @@ function compute(s) {
 // GR1: the daily move at which gamma's P/L equals one day's theta, against the move you expect.
 // With Black-Scholes Greeks and expected volatility = IV the two are about equal, so the rule
 // asks whether the stock moves less (good for sellers) or more (good for buyers) than it is priced for.
+// In Market mode the price and rate are known, so the interest part of theta is taken out:
+// Θ + r·(S·Δ − P)/365 is the part gamma has to earn back, and a fairly priced option scores 1.00x at any rate.
+function expectedMove(s) {
+  return s.stock > 0 && s.vol > 0 ? (s.stock * (s.vol / 100)) / Math.sqrt(DAYS_PER_YEAR) : NaN;
+}
+
 function gr1(s) {
-  const move = s.stock > 0 && s.vol > 0 ? (s.stock * (s.vol / 100)) / Math.sqrt(DAYS_PER_YEAR) : NaN;
-  if (!(s.gamma > 0) || !(s.theta < 0) || !(move > 0)) return { verdict: "—", breakEven: NaN, move, ratio: NaN, shown: NaN, carry: false };
-  const breakEven = Math.sqrt((2 * Math.abs(s.theta)) / s.gamma);
+  const move = expectedMove(s);
+  const market = s.mode === "market";
+  const theta = market ? s.theta + ((s.rate / 100) * (s.stock * s.delta - s.premium)) / DAYS_PER_YEAR : s.theta;
+  if (!(s.gamma > 0) || !(theta < 0) || !(move > 0)) return { verdict: "—", breakEven: NaN, move, ratio: NaN, shown: NaN, carry: false, theta };
+  const breakEven = Math.sqrt((2 * Math.abs(theta)) / s.gamma);
   const ratio = s.side < 0 ? breakEven / move : move / breakEven; // a buyer needs the bigger moves
   const shown = Math.round(ratio * 100) / 100; // shown and graded: the same 2-decimal number
   const verdict = shown >= GR1_PASS ? "PASS" : shown >= GR1_WARN ? "WARN" : "FAIL";
   // Part of theta is interest. When rho is as large as theta, that part skews the ratio
-  const carry = Math.abs(s.rho) >= Math.abs(s.theta);
-  return { verdict, breakEven, move, ratio, shown, carry };
+  const carry = !market && Math.abs(s.rho) >= Math.abs(s.theta); // Greeks mode can't take it out
+  return { verdict, breakEven, move, ratio, shown, carry, theta };
+}
+
+// GR2: delta after one expected daily move against the seller (a call: up, a put: down)
+function gr2(s) {
+  const move = expectedMove(s);
+  const dir = s.kind === "put" ? -1 : 1;
+  const none = { verdict: "—", move, dir, after: NaN, shown: NaN };
+  if (s.side > 0 || !(move > 0) || !Number.isFinite(s.delta)) return none;
+  let after;
+  if (s.mode === "market") {
+    const g = BS.greeks({ stock: s.stock + dir * move, strike: s.strike, days: s.days, sigma: s.iv / 100, rate: s.rate / 100, kind: s.kind });
+    if (!g) return none;
+    after = g.delta;
+  } else {
+    after = s.delta + s.gamma * dir * move;
+  }
+  const shown = Math.round(Math.abs(after) * 100) / 100; // graded as shown
+  const verdict = shown <= GR2_PASS ? "PASS" : shown <= GR2_WARN ? "WARN" : "FAIL";
+  return { verdict, move, dir, after, shown };
 }
 
 // Inputs that a single vanilla option can't have. They are still used, but flagged.
@@ -336,6 +481,12 @@ function warnings(s) {
   if (s.dt < 0) w.push("Days passed can't be negative.");
   if (!(s.stock > 0)) w.push("GR1 needs a stock price above 0.");
   if (!(s.vol > 0)) w.push("GR1 needs an expected volatility above 0.");
+  if (s.mode === "market") {
+    if (!(s.strike > 0 && s.days > 0 && s.iv > 0)) w.push("Market mode needs a strike, days to expiry and IV above 0.");
+    else if (s.dt > s.days) w.push("Days passed goes past expiration; the shortcut doesn't apply there.");
+  } else if (s.kind === "call" && s.theta > 0) {
+    w.push("A call without dividends has a negative theta: check the sign.");
+  }
   return w;
 }
 
@@ -346,30 +497,90 @@ const fixed = (x, d) => Math.abs(x).toLocaleString("en-US", { minimumFractionDig
 const num = (x, d) => (Number.isFinite(x) ? minus(x) + fixed(x, d) : "—");
 const money = (x, d = 2) => (Number.isFinite(x) ? minus(x) + "$" + fixed(x, d) : "—");
 const signedMoney = (x, d = 2) => (x > 0 ? "+" : "") + money(x, d);
-// Up to `max` decimals, at least `min`: shows 0.25 and 0.125 as typed (no rounding to the slider step)
-const trim = (x, min, max) =>
-  Number.isFinite(x)
-    ? (x > 0 ? "+" : minus(x)) + Math.abs(x).toLocaleString("en-US", { minimumFractionDigits: min, maximumFractionDigits: max })
-    : "—";
-// Plain number with up to `max` decimals and no plus sign: 0.5 days, 1.5 days
-const plain = (x, max) =>
-  Number.isFinite(x) ? minus(x) + Math.abs(x).toLocaleString("en-US", { maximumFractionDigits: max }) : "—";
+// A value as typed, with `min` to `max` decimals. "≈" marks a value the decimals can't show exactly,
+// and a value too small to show at all reads "≈ 0" (never "0 days" or "−0.0").
+function shownAs(x, min, max, plus = false, unit = "") {
+  if (!Number.isFinite(x)) return "—";
+  const t = Math.abs(x).toLocaleString("en-US", { minimumFractionDigits: min, maximumFractionDigits: max });
+  const shown = Number(t.replace(/,/g, ""));
+  if (shown === 0 && x !== 0) return "≈ " + unit + "0";
+  const exact = Math.abs(shown - Math.abs(x)) <= 1e-9 * Math.max(1, Math.abs(x));
+  return (exact ? "" : "≈ ") + (x < 0 ? "−" : plus && x > 0 ? "+" : "") + unit + t;
+}
+const trim = (x, min, max) => shownAs(x, min, max, true);
+const plain = (x, max) => shownAs(x, 0, max);
+const days = (x) => {
+  const t = plain(x, 4);
+  return t + (t.replace("≈ ", "") === "1" ? " day" : " days");
+};
 
 // ---------------------------------------------------------------- page
 
-const state = Object.assign({}, SAMPLE);
+const state = Object.assign({ premium: NaN }, SAMPLE);
+
+// Market mode: Black-Scholes fills the Greeks (full precision) and the premium
+function syncMarket() {
+  if (state.mode !== "market") return;
+  const g = BS.greeks({ stock: state.stock, strike: state.strike, days: state.days, sigma: state.iv / 100, rate: state.rate / 100, kind: state.kind });
+  for (const k of GREEKS) state[k] = g ? g[k] : NaN;
+  state.premium = g ? g.price : NaN;
+}
 const $ = (id) => document.getElementById(id);
 const inputsFor = (key) => document.querySelectorAll(`input[data-key="${key}"]`);
 
 function writeInputs(except) {
+  const market = state.mode === "market";
   for (const el of document.querySelectorAll("input[data-key]")) {
-    if (el !== except) el.value = String(state[el.dataset.key]);
+    const key = el.dataset.key;
+    const computed = market && GREEKS.includes(key);
+    if (el.type === "number") el.readOnly = computed;
+    if (el === except) continue;
+    const v = state[key];
+    el.value = computed ? (Number.isFinite(v) ? String(Number(v.toFixed(4))) : "") : String(v);
   }
+  $(market ? "mode-market" : "mode-greeks").checked = true;
   $(state.side < 0 ? "side-short" : "side-long").checked = true;
   $(state.kind === "put" ? "kind-put" : "kind-call").checked = true;
 }
 
+// Market mode: the Greek's own value across stock prices (±30%), so you see why it moves
+function renderMarketChart(greek) {
+  const W = 200, H = 90, L = 30, R = 6, T = 6, B = 22;
+  const S = state.stock, lo = 0.7 * S, hi = 1.3 * S;
+  const at = (x) => {
+    const g = BS.greeks({ stock: x, strike: state.strike, days: state.days, sigma: state.iv / 100, rate: state.rate / 100, kind: state.kind });
+    return g ? g[greek] : NaN;
+  };
+  const points = [];
+  for (let i = 0; i <= 60; i++) {
+    const x = lo + ((hi - lo) * i) / 60;
+    points.push([x, at(x)]);
+  }
+  const svg = $("chart-" + greek);
+  if (!(S > 0) || points.some((p) => !Number.isFinite(p[1]))) { svg.innerHTML = ""; return; }
+  const ys = points.map((p) => p[1]).concat([0]);
+  let yMin = Math.min(...ys), yMax = Math.max(...ys);
+  if (yMax - yMin < 1e-12) { yMin -= 1; yMax += 1; }
+  const px = (x) => L + ((x - lo) / (hi - lo)) * (W - L - R);
+  const py = (y) => T + ((yMax - y) / (yMax - yMin)) * (H - T - B);
+  const path = points.map((p, i) => (i ? "L" : "M") + px(p[0]).toFixed(1) + " " + py(p[1]).toFixed(1)).join(" ");
+  const short = (y) => num(y, Math.abs(y) >= 1 ? 2 : 4);
+  const name = { delta: "Δ", gamma: "Γ", theta: "Θ per day", vega: "V per IV pt", rho: "ρ per rate pt" }[greek];
+  svg.innerHTML =
+    `<line class="axis" x1="${L}" x2="${W - R}" y1="${py(0)}" y2="${py(0)}"/>` +
+    `<line class="axis" x1="${L}" x2="${L}" y1="${T}" y2="${H - B}"/>` +
+    `<line class="axis" x1="${px(state.strike)}" x2="${px(state.strike)}" y1="${T}" y2="${H - B}" stroke-dasharray="2 2"/>` +
+    `<path class="curve" d="${path}"/>` +
+    `<circle class="dot" cx="${px(S).toFixed(1)}" cy="${py(at(S)).toFixed(1)}" r="3.5"/>` +
+    `<text x="${L - 2}" y="${T + 6}" text-anchor="end">${short(yMax)}</text>` +
+    `<text x="${L - 2}" y="${H - B}" text-anchor="end">${short(yMin)}</text>` +
+    `<text x="${L + 1}" y="${H - B + 9}">${money(lo, 0)}</text>` +
+    `<text x="${W - R}" y="${H - B + 9}" text-anchor="end">${money(hi, 0)}</text>` +
+    `<text x="${(L + W - R) / 2}" y="${H - 2}" text-anchor="middle">stock price → ${name} of the long ${state.kind === "put" ? "put" : "call"}</text>`;
+}
+
 function renderChart(greek) {
+  if (state.mode === "market") return renderMarketChart(greek);
   const [key, lo, hi] = CHART_X[greek];
   const W = 200, H = 90, L = 30, R = 6, T = 6, B = 22;
   const points = [];
@@ -412,12 +623,11 @@ function renderChart(greek) {
 }
 
 // A value typed past a slider's ends is used as typed; say so, since the slider can't show it
-// Fields a warning already covers get no range note: one message per problem
+// A field whose value a warning already calls impossible gets no range note: one message per problem.
+// (A sign warning is a different problem, so it doesn't hide a range note.)
 function warnedKeys(s) {
   const keys = new Set();
   if (Math.abs(s.delta) > 1) keys.add("delta");
-  const wrongSign = (s.kind === "call" && (s.delta < 0 || s.rho < 0)) || (s.kind === "put" && (s.delta > 0 || s.rho > 0));
-  if (wrongSign) { keys.add("delta"); keys.add("rho"); }
   if (s.gamma < 0) keys.add("gamma");
   if (s.vega < 0) keys.add("vega");
   if (s.dt < 0) keys.add("dt");
@@ -429,6 +639,7 @@ function rangeNotes() {
   const warned = warnedKeys(state);
   for (const el of document.querySelectorAll('input[type="range"][data-key]')) {
     const key = el.dataset.key, v = state[key];
+    if (state.mode === "market" && GREEKS.includes(key)) continue; // computed, and their sliders are hidden
     if (warned.has(key) || notes.some((n) => n.key === key) || !Number.isFinite(v)) continue;
     const lo = Number(el.min), hi = Number(el.max);
     if (v < lo || v > hi) {
@@ -440,15 +651,20 @@ function rangeNotes() {
 }
 
 function render() {
+  const market = state.mode === "market";
+  document.body.dataset.mode = state.mode;
+  $("premium").textContent = Number.isFinite(state.premium)
+    ? `${money(state.premium, 4)} (${money(state.premium * 100)} a contract)` : "—";
   const r = compute(state);
   const changes = {
     delta: "Stock " + trim(state.dS, 2, 2).replace(/^([+−]?)/, "$1$"),
     gamma: "Stock " + trim(state.dS, 2, 2).replace(/^([+−]?)/, "$1$"),
-    theta: plain(state.dt, 4) + (plain(state.dt, 4) === "1" ? " day" : " days"),
+    theta: days(state.dt),
     vega: "IV " + trim(state.dIV, 1, 3) + " pts",
     rho: "Rate " + trim(state.dr, 2, 3) + " pts",
   };
   for (const g of GREEKS) {
+    $("v-" + g).textContent = num(state[g], 4);
     $("ch-" + g).textContent = changes[g];
     $("p-" + g).textContent = signedMoney(r.parts[g], 4);
     $("pl-" + g).textContent = signedMoney(r.pl[g]);
@@ -493,6 +709,7 @@ function render() {
   $("gr1-move").textContent = money(g.move);
   $("gr1-ratio-label").textContent = seller ? "Ratio: break-even ÷ expected move" : "Ratio: expected move ÷ break-even";
   $("gr1-ratio").textContent = Number.isFinite(g.shown) ? g.shown.toFixed(2) + "x" : "—";
+  $("gr1-theta").textContent = market ? signedMoney(g.theta, 4) : "";
   const caveat = $("gr1-caveat");
   caveat.hidden = !g.carry;
   caveat.textContent = g.carry
@@ -509,25 +726,62 @@ function render() {
         : { PASS: "If the stock moves as you expect, a typical day's gamma gains cover the theta you pay.",
             WARN: "If the stock moves as you expect, a typical day's gamma gains cover only part of the theta you pay.",
             FAIL: "If the stock moves as you expect, the theta you pay is bigger than a typical day's gamma gains." }[g.verdict];
+
+  const g2 = gr2(state);
+  const v2 = $("gr2-verdict");
+  v2.textContent = g2.verdict;
+  v2.className = "verdict " + (g2.verdict === "—" ? "NONE" : g2.verdict);
+  $("gr2-intro").textContent = !seller
+    ? "A seller's check: as a buyer, a move that raises your delta works for you."
+    : kind === "put"
+      ? "You sold a put: a drop moves it toward the money."
+      : "You sold a call: a rise moves it toward the money.";
+  $("gr2-now").textContent = num(state.delta, 4);
+  $("gr2-after-label").textContent = `Delta after the stock ${g2.dir < 0 ? "drops" : "rises"} ${money(g2.move)}` +
+    (market ? " (Black-Scholes)" : " (Δ + Γ·move)");
+  $("gr2-after").textContent = Number.isFinite(g2.after) ? num(g2.after, 2) : "—";
+  $("gr2-meaning").textContent = {
+    "—": seller ? "Needs a delta, a stock price and an expected volatility." : "",
+    PASS: "After a typical day against you, delta stays at 0.30 or less: the strike has room.",
+    WARN: "After a typical day against you, delta passes 0.30: the strike is getting close.",
+    FAIL: "After a typical day against you, delta tops 0.40: near the money, assignment risk is real.",
+  }[g2.verdict];
+}
+
+// Recompute, refill the boxes (except the one being typed in) and draw
+function update(except) {
+  syncMarket();
+  writeInputs(except);
+  render();
 }
 
 function onInput(event) {
   const el = event.target;
   const value = parseFloat(el.value);
   if (!Number.isFinite(value)) return; // keep the last good value while someone is typing
-  state[el.dataset.key] = value;
-  writeInputs(el);
-  render();
+  const key = el.dataset.key;
+  if (state.mode === "market" && GREEKS.includes(key)) return; // computed in Market mode
+  state[key] = value;
+  update(el);
 }
 
 function reset() {
-  Object.assign(state, SAMPLE);
-  writeInputs(null);
-  render();
+  Object.assign(state, SAMPLE, { mode: state.mode });
+  update(null);
 }
 
+// Market → Greeks carries the computed Greeks over (rounded as shown); Greeks → Market recomputes them
+function setMode(mode) {
+  if (mode === state.mode) return;
+  if (mode === "greeks") for (const k of GREEKS) if (Number.isFinite(state[k])) state[k] = Number(state[k].toFixed(4));
+  state.mode = mode;
+  update(null);
+}
+
+// The Greek under the mouse, else the one with keyboard focus (a scroll moves content under a still mouse)
 function highlightFrom(target) {
-  const t = target && target.closest ? target.closest("[data-greek]") : null;
+  const greekOf = (el) => (el && el.closest ? el.closest("[data-greek]") : null);
+  const t = greekOf(target) || greekOf(document.activeElement);
   if (t) document.body.dataset.hl = t.dataset.greek;
   else delete document.body.dataset.hl;
 }
@@ -542,15 +796,17 @@ function init() {
     el.addEventListener("change", () => { state.side = Number(el.value); render(); });
   }
   for (const el of document.querySelectorAll('input[name="kind"]')) {
-    el.addEventListener("change", () => { state.kind = el.value; render(); });
+    el.addEventListener("change", () => { state.kind = el.value; update(null); });
+  }
+  for (const el of document.querySelectorAll('input[name="mode"]')) {
+    el.addEventListener("change", () => setMode(el.value));
   }
   $("reset").addEventListener("click", reset);
   document.addEventListener("mouseover", (e) => highlightFrom(e.target));
   document.addEventListener("focusin", (e) => highlightFrom(e.target));
   document.addEventListener("focusout", () => delete document.body.dataset.hl);
   window.addEventListener("beforeprint", () => delete document.body.dataset.hl);
-  writeInputs(null);
-  render();
+  update(null);
   initDemo();
 }
 
@@ -569,14 +825,16 @@ function initDemo() {
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 function setField(key, value) {
-  if (key === "side" || key === "kind") {
-    const el = $(key === "side" ? (value < 0 ? "side-short" : "side-long") : value === "put" ? "kind-put" : "kind-call");
+  if (key === "side" || key === "kind" || key === "mode") {
+    const el = $(key === "side" ? (value < 0 ? "side-short" : "side-long") : key === "mode" ? "mode-" + value : value === "put" ? "kind-put" : "kind-call");
     el.checked = true;
     el.dispatchEvent(new Event("change", { bubbles: true }));
     return;
   }
   const el = document.querySelector(`input[type="number"][data-key="${key}"]`);
   if (!el) throw new Error(`demo: unknown field "${key}"`);
+  if (state.mode === "market" && GREEKS.includes(key))
+    throw new Error(`demo: ${key} is computed in Market mode; set mode to "greeks" first`);
   el.value = String(value);
   el.dispatchEvent(new Event("input", { bubbles: true }));
 }
@@ -633,7 +891,7 @@ async function play(scenario) {
   caption.hidden = true;
 }
 
-window.greeks = { compute, gr1, warnings, state };
+window.greeks = { compute, gr1, gr2, warnings, state, BS };
 document.addEventListener("DOMContentLoaded", init);
 </script>
 </body>

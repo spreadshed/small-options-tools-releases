@@ -17,4 +17,4 @@ The Greeks cheatsheet now starts from the market: enter a stock price, strike, d
 
 Free for noncommercial use under the PolyForm Noncommercial License 1.0.0. Educational tool, not financial advice.
 
-SHA-256: `TBD`
+SHA-256: `398b38c1e45280c08f968a4c9cf5f351ae65e72105d3bc00a641d35da9c287cb`
