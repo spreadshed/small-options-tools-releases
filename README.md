@@ -11,7 +11,7 @@ Every tool answers one question, runs without accounts or servers, and uses only
 | 1 | Covered Call Evaluator & Log | Spreadsheet (Excel, Google Sheets, LibreOffice) | v1.2.2 | [tool01-covered-call-evaluator-log-v1.2.2.xlsx](https://github.com/spreadshed/small-options-tools-releases/releases/download/tool01-v1.2.2/tool01-covered-call-evaluator-log-v1.2.2.xlsx) |
 | 2 | Greeks Cheatsheet | Browser app (one HTML file, prints as a one-page poster) | v1.0 | [Open in your browser](https://spreadshed.github.io/small-options-tools-releases/greeks-cheatsheet/) · [tool02-greeks-cheatsheet-v1.0.html](https://github.com/spreadshed/small-options-tools-releases/releases/download/tool02-v1.0/tool02-greeks-cheatsheet-v1.0.html) |
 
-Every version and its release notes are listed under [Release notes](#release-notes) below.
+The latest version of each tool is listed under [Latest release notes](#latest-release-notes) below. Older versions and their notes stay on the [Releases page](https://github.com/spreadshed/small-options-tools-releases/releases).
 
 ## Opening a spreadsheet
 
@@ -48,17 +48,12 @@ What each option Greek measures, and what it does to your option's price. Move a
 - **Worked example:** a short 30-day call, with every Greek in dollars per contract
 - **One-page poster:** prints on a single landscape page
 
-## Release notes
+## Latest release notes
 
 | Tool | Version | Released | Notes |
 | --- | --- | --- | --- |
 | 2 | v1.0 | YYYY-MM-DD | [Tool 2 v1.0](release-notes/tool02-v1.0.md) |
 | 1 | v1.2.2 | 2026-12-03 | [Tool 1 v1.2.2](release-notes/tool01-v1.2.2.md) |
-| 1 | v1.2.1 | 2026-12-03 | [Tool 1 v1.2.1](release-notes/tool01-v1.2.1.md) |
-| 1 | v1.2 | 2026-12-02 | [Tool 1 v1.2](release-notes/tool01-v1.2.md) |
-| 1 | v1.1.1 | 2026-12-02 | [Tool 1 v1.1.1](release-notes/tool01-v1.1.1.md) |
-| 1 | v1.1 | 2026-11-30 | [Tool 1 v1.1](release-notes/tool01-v1.1.md) |
-| 1 | v1.0 | 2026-11-24 | [Tool 1 v1.0](release-notes/tool01-v1.0.md) |
 
 ## License
 
