@@ -4,17 +4,640 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="What each option Greek means and what it does to your option's price. Prints as a one-page poster.">
-<title>Greeks Cheatsheet v1.1</title>
+<title>Greeks Cheatsheet v1.2</title>
 <style>
-/* One color per Greek, always next to its name. Red, amber and green are only for PASS / WARN / FAIL. */
+/* One color per Greek, always next to its name. Red, amber and green are only for PASS / WARN / FAIL;
+   P/L amounts carry a + or − sign in plain ink. */
 :root {
+  --bg: #f7f7f8; --card: #ffffff; --ink: #111316; --muted: #6b7079; --faint: #9aa0a8; --line: #e8e9ec; --soft: #f1f2f4;
+  --accent: #4f5bd5; --accent-soft: rgba(79, 91, 213, 0.10);
+  --delta: #1d4ed8; --gamma: #7e22ce; --theta: #c2410c; --vega: #0f766e; --rho: #4b5563;
+  --pass-bg: #c6efce; --pass: #006100; --warn-bg: #ffeb9c; --warn: #9c5700; --fail-bg: #ffc7ce; --fail: #9c0006;
+  --r: 14px; --shadow: 0 1px 2px rgba(16, 18, 22, 0.04), 0 4px 16px rgba(16, 18, 22, 0.04);
+  --c: var(--accent);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c0d0f; --card: #15171a; --ink: #f2f3f5; --muted: #9aa0a8; --faint: #6b7079; --line: #24272c; --soft: #1c1f23;
+    --accent: #8b95ff; --accent-soft: rgba(139, 149, 255, 0.14);
+    --delta: #6b8cff; --gamma: #b77cf2; --theta: #f08a4b; --vega: #2fb8a6; --rho: #a3aab3;
+    --shadow: none; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c0d0f; --card: #15171a; --ink: #f2f3f5; --muted: #9aa0a8; --faint: #6b7079; --line: #24272c; --soft: #1c1f23;
+  --accent: #8b95ff; --accent-soft: rgba(139, 149, 255, 0.14);
+  --delta: #6b8cff; --gamma: #b77cf2; --theta: #f08a4b; --vega: #2fb8a6; --rho: #a3aab3;
+  --shadow: none; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { font: 15px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+body { margin: 0; }
+h1, h2 { margin: 0; }
+p { margin: 4px 0; }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.print-only { display: none; }
+
+/* Greek colors */
+[data-greek="delta"] { --c: var(--delta); }
+[data-greek="gamma"] { --c: var(--gamma); }
+[data-greek="theta"] { --c: var(--theta); }
+[data-greek="vega"] { --c: var(--vega); }
+[data-greek="rho"] { --c: var(--rho); }
+b[data-greek], tr[data-greek] td:first-child { color: var(--c); }
+
+/* ---------- layout: controls | result | focus ---------- */
+.app { max-width: 1400px; margin: 0 auto; padding: 16px 20px 12px; display: grid; gap: 14px;
+  grid-template-columns: minmax(280px, 320px) minmax(360px, 1fr) minmax(360px, 1.1fr);
+  grid-template-rows: auto 1fr auto; min-height: 100dvh;
+  grid-template-areas: "top top top" "ctrl res focus" "foot foot foot"; }
+header { grid-area: top; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.ctrl { grid-area: ctrl; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.res { grid-area: res; } .focus { grid-area: focus; } footer { grid-area: foot; }
+.res, .focus { display: flex; flex-direction: column; }
+.whatif { flex: 1; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); padding: 18px; min-width: 0; }
+
+/* ---------- header ---------- */
+.brand h1 { font-size: 1.25rem; letter-spacing: -0.01em; }
+.brand p { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.seg { display: inline-flex; background: var(--soft); border-radius: 999px; padding: 3px; gap: 2px; }
+.seg label { cursor: pointer; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg span { display: block; padding: 7px 14px; border-radius: 999px; font-size: 0.88rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.seg input:checked + span { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.seg input:focus-visible + span { outline: 2px solid var(--accent); }
+.spacer { flex: 1; }
+.viewseg span { padding: 5px 11px; font-size: 0.8rem; }
+.handle { font-weight: 600; font-size: 0.85rem; color: var(--muted); }
+.iconbtn { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); border: 1px solid var(--line); }
+.iconbtn:hover { color: var(--ink); }
+
+/* ---------- controls ---------- */
+.label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.row .label { margin: 0; }
+.setup { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.field { display: flex; flex-direction: column; gap: 2px; background: var(--soft); border-radius: 10px; padding: 7px 10px; border: 1px solid transparent; }
+.field:focus-within { border-color: var(--accent); }
+.field span { font-size: 0.72rem; color: var(--muted); }
+.field input { all: unset; font-weight: 650; font-size: 1rem; font-variant-numeric: tabular-nums; width: 100%; }
+.premium span { white-space: nowrap; }
+.premium small { font-size: 0.78rem; font-weight: 500; color: var(--muted); }
+.premium { flex-wrap: wrap; margin: 12px 0 0; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 0.88rem; color: var(--muted); }
+.premium b { color: var(--ink); font-size: 0.95rem; text-align: right; white-space: nowrap; }
+.hint { font-size: 0.82rem; color: var(--muted); margin-top: 10px; }
+.whatif .row { margin-bottom: 8px; }
+.linkbtn { color: var(--accent); font-weight: 600; font-size: 0.85rem; }
+
+/* A slider row: name and value box on top, the slider below */
+.slider { display: grid; grid-template-columns: 1fr 6.5em; grid-template-areas: "name box" "range range"; gap: 0 10px; align-items: center; margin-bottom: 10px; }
+.slider .name { grid-area: name; font-size: 0.9rem; font-weight: 550; }
+.slider input[type="number"] { grid-area: box; all: unset; grid-area: box; text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; border-bottom: 1px dashed var(--line); }
+.slider input[type="number"]:focus { border-bottom-color: var(--accent); }
+.slider input[type="range"] { grid-area: range; }
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; margin: 0; --p: 50%; --c2: var(--accent); }
+.gedit input[type="range"] { --c2: var(--c); }
+input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--c2) var(--p), var(--line) var(--p)); }
+input[type="range"]::-moz-range-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--c2) var(--p), var(--line) var(--p)); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--card); border: 2px solid var(--c2); margin-top: -7px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); cursor: grab; }
+input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--card); border: 2px solid var(--c2); }
+input[type="range"]:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 2px; border-radius: 6px; }
+.disclose { color: var(--accent); font-weight: 600; font-size: 0.85rem; }
+.disclose::before { content: "▸ "; }
+.disclose[aria-expanded="true"]::before { content: "▾ "; }
+.disclose[aria-expanded="false"] + .rates, .disclose[aria-expanded="false"] + .math { display: none; }
+.rates { margin-top: 10px; }
+.rates .field { margin-top: 4px; }
+
+/* ---------- result ---------- */
+.hero .cap { font-size: 0.88rem; color: var(--muted); margin: 0; }
+.big { font-size: 2.6rem; font-weight: 700; letter-spacing: -0.025em; line-height: 1.1; margin: 2px 0 4px; }
+.sub { font-size: 0.86rem; color: var(--muted); margin: 0; }
+.exact { font-size: 0.86rem; font-weight: 600; margin: 2px 0 0; }
+.parts-head { margin-top: 14px; }
+.shortcut { font-size: 0.8rem; color: var(--muted); margin: 4px 0 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.shortcut .muted { font-family: inherit; }
+.edit-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--muted); cursor: pointer; user-select: none; white-space: nowrap; }
+.edit-toggle input { appearance: none; width: 28px; height: 16px; border-radius: 99px; background: var(--line); position: relative; margin: 0; cursor: pointer; flex: none; transition: background 0.15s; }
+.edit-toggle input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--card); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); transition: transform 0.15s; }
+.edit-toggle input:checked { background: var(--accent); }
+.edit-toggle input:checked::after { transform: translateX(12px); }
+.res.editing .edit-toggle { color: var(--ink); font-weight: 600; }
+
+.parts { display: flex; flex-direction: column; gap: 2px; }
+.part { display: grid; grid-template-columns: 1fr 90px 84px; align-items: center; gap: 4px 10px; padding: 8px 10px; border-radius: 10px; }
+.part:hover { background: var(--soft); }
+.part[aria-selected="true"] { background: var(--accent-soft); }
+.part .pick { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: center; min-width: 0; text-align: left; }
+.part .sym { font: 1.2rem Georgia, "Times New Roman", serif; color: var(--c); text-align: center; }
+.part .nm { font-weight: 600; font-size: 0.93rem; min-width: 0; }
+.part .nm small { display: block; font-weight: 400; color: var(--muted); font-size: 0.76rem; font-variant-numeric: tabular-nums; }
+.bar { display: block; height: 6px; border-radius: 3px; background: var(--soft); position: relative; overflow: hidden; }
+.bar i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--c); }
+.part .val { text-align: right; font-weight: 650; }
+.gedit { display: none; grid-template-columns: minmax(64px, 1fr) 5.6em; gap: 8px; align-items: center; }
+.gedit .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.gedit input[type="number"] { width: 100%; font: inherit; font-weight: 650; text-align: right; padding: 2px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
+.res.editing .gedit { display: grid; }
+.res.editing .bar { display: none; }
+.res.editing .part { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) 66px; padding: 5px 8px; }
+.res.editing .part .nm small { font-size: 0.7rem; }
+/* A narrow P/L panel (the 3-column desktop around 1100 px): each Greek's slider and box get their own full-width row */
+.res { container-type: inline-size; }
+@container (max-width: 420px) {
+  .res.editing .part { grid-template-columns: minmax(0, 1fr) 70px; }
+  .res.editing .part .pick { grid-column: 1; grid-row: 1; }
+  .res.editing .part .val { grid-column: 2; grid-row: 1; }
+  .res.editing .part .gedit { grid-column: 1 / -1; grid-row: 2; }
+}
+.res.editing .part { padding-top: 3px; padding-bottom: 3px; }
+.res.editing #payoff { max-height: 118px; }
+.total { display: none; text-align: right; font-size: 0.82rem; color: var(--muted); margin: 2px 10px 0; }
+
+.checks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.chk { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "name name" "val badge"; gap: 2px 4px; align-items: center; text-align: left; padding: 7px 8px; min-width: 0; border-radius: 12px; background: var(--soft); border: 1px solid transparent; }
+.chk[aria-selected="true"] { border-color: var(--accent); }
+.chk-name { grid-area: name; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+.chk-val { grid-area: val; font-weight: 700; font-size: 0.98rem; white-space: nowrap; }
+.chk .verdict { padding: 1px 6px; font-size: 0.7rem; }
+.chk .verdict { grid-area: badge; }
+.verdict { padding: 1px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+.verdict.PASS { background: var(--pass-bg); color: var(--pass); }
+.verdict.WARN { background: var(--warn-bg); color: var(--warn); }
+.verdict.FAIL { background: var(--fail-bg); color: var(--fail); }
+.verdict.NONE { background: var(--card); color: var(--muted); border: 1px solid var(--line); }
+.warnings { margin: 10px 0 0; padding: 8px 10px 8px 26px; background: var(--warn-bg); color: var(--warn); border-radius: 10px; font-size: 0.82rem; font-weight: 600; }
+.range-notes { margin: 8px 0 0; padding: 4px 8px 4px 24px; color: var(--muted); font-size: 0.8rem; }
+
+/* ---------- focus: one pane at a time ---------- */
+.tabs { display: none; }
+.pane { display: none; }
+.pane.on { display: flex; flex-direction: column; flex: 1; }
+.pane .mathbtn { margin-top: auto; padding-top: 10px; align-self: flex-start; }
+.fhead { display: flex; align-items: center; gap: 12px; }
+.glyph { min-width: 44px; height: 44px; padding: 0 6px; border-radius: 12px; background: color-mix(in srgb, var(--c) 12%, transparent); color: var(--c); display: grid; place-items: center; font: 500 1.6rem Georgia, "Times New Roman", serif; }
+.rule .glyph { font: 700 0.9rem system-ui, sans-serif; }
+.fhead h2 { font-size: 1.2rem; }
+.fhead .tag { font-size: 0.82rem; color: var(--muted); }
+.fhead .gval, .fhead > .verdict { margin-left: auto; text-align: right; }
+.fhead .gval b { display: block; font-size: 1.35rem; letter-spacing: -0.01em; }
+.fhead .gval span { font-size: 0.75rem; color: var(--muted); }
+.oneliner { font-size: 1.02rem; margin: 12px 0 4px; font-weight: 550; }
+.yours { margin: 0 0 6px; color: var(--muted); font-size: 0.88rem; }
+.thumb { font-size: 0.88rem; color: var(--muted); }
+.pane-check:empty { display: none; }
+.pane-check { margin-top: 8px; }
+.pane-check .linkbtn { display: inline-flex; gap: 6px; align-items: center; }
+.mathbtn { margin-top: 10px; color: var(--muted); font-weight: 500; }
+.math { margin-top: 8px; display: grid; grid-template-columns: 9.5em 1fr; gap: 10px; align-items: start; }
+.signs td, .signs th { padding: 1px 4px; font-size: 0.82rem; }
+.sign { font-weight: 700; text-align: center; width: 2.5em; }
+.signs tr.mine td { font-weight: 700; background: color-mix(in srgb, var(--c) 14%, transparent); }
+.signs tr.mine td:first-child::after { content: " ←"; font-weight: 400; color: var(--muted); }
+.formula { margin: 0; background: var(--soft); border-radius: 10px; padding: 8px 10px; font-size: 0.78rem; white-space: pre-wrap; }
+
+svg.chart { width: 100%; height: auto; max-height: 240px; display: block; margin: 6px 0; }
+.chart .curve { fill: none; stroke: var(--c); stroke-width: 2; }
+.chart .dot, .chart .off { fill: var(--c); }
+.chart .axis { stroke: var(--line); stroke-width: 1; }
+.payoff { margin-top: auto; padding-top: 12px; }
+.payoff .row { margin-bottom: 2px; }
+#payoff { --c: var(--accent); max-height: none; overflow: visible; }
+#payoff .axis { stroke: var(--faint); }
+#payoff .ref { stroke: var(--line); stroke-dasharray: 3 3; }
+#payoff .exp { fill: none; stroke: var(--faint); stroke-width: 1.5; stroke-dasharray: 4 3; }
+#payoff text.t { fill: var(--ink); font-weight: 650; }
+.legend { font-size: 0.72rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.legend i { display: inline-block; width: 14px; height: 0; border-top: 2.25px solid var(--accent); }
+.legend i.lg2 { border-top: 1.5px dashed var(--faint); margin-left: 6px; }
+.chart text { font-size: 11px; fill: var(--muted); }
+.chart text.off { fill: var(--c); font-weight: 700; }
+
+.rule .inputs { margin: 8px 0; max-width: 220px; }
+.kv td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kv td { font-size: 0.86rem; }
+.thresholds, .note { color: var(--muted); font-size: 0.8rem; }
+.meaning { font-weight: 600; margin-top: 8px; }
+.example .kv td:first-child { white-space: nowrap; }
+.example .kv td:last-child { text-align: left; white-space: normal; }
+
+footer { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; font-size: 0.72rem; color: var(--faint); }
+
+body[data-mode="market"] .only-greeks, body[data-mode="greeks"] .only-market { display: none !important; }
+body[data-hl] .part[data-greek] { transition: background 0.1s; }
+/* The Greek under the mouse or keyboard focus: its breakdown row lights up in its color */
+body[data-hl="delta"] .part[data-greek="delta"], body[data-hl="gamma"] .part[data-greek="gamma"],
+body[data-hl="theta"] .part[data-greek="theta"], body[data-hl="vega"] .part[data-greek="vega"],
+body[data-hl="rho"] .part[data-greek="rho"] { background: color-mix(in srgb, var(--c) 12%, transparent); }
+
+@media (min-width: 1101px) and (min-height: 700px) {
+  .app { height: 100dvh; min-height: 0; }
+  .ctrl { min-height: 0; }
+  .whatif, .res, .focus { overflow-y: auto; min-height: 0; }
+  .payoff { flex: 1 1 0; min-height: 110px; display: flex; flex-direction: column; }
+  #payoff, .res.editing #payoff { flex: 1 1 0; min-height: 0; height: 0; max-height: 240px; }
+}
+@media (min-width: 1101px) and (max-height: 860px) {
+  .app { gap: 12px; padding-top: 12px; } .ctrl { gap: 12px; }
+  .card { padding: 15px 16px; }
+  .big { font-size: 2.3rem; }
+  .part { padding: 6px 10px; }
+  .parts-head { margin-top: 10px; }
+  .slider { margin-bottom: 6px; }
+  .oneliner { margin-top: 8px; }
+  .part, .res.editing .part { padding-top: 3px; padding-bottom: 3px; }
+  .shortcut { display: none; }
+  #payoff { max-height: 118px; }
+  .payoff { padding-top: 6px; }
+  .checks { margin-top: 8px; }
+  .chk { padding: 6px 10px; }
+}
+/* ---------- tablet ---------- */
+@media (max-width: 1100px) {
+  .app { grid-template-rows: none; grid-template-columns: minmax(280px, 1fr) 1.3fr; grid-template-areas: "top top" "ctrl res" "focus focus" "foot foot"; }
+}
+/* ---------- phone: one column; the focus panel gets tabs ---------- */
+@media (max-width: 720px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "ctrl" "res" "focus" "foot"; padding: 12px 14px 16px; gap: 12px; }
+  header { gap: 10px; }
+  .brand p, .handle { display: none; }
+  .seg { order: 3; width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); }
+  .seg span { padding: 10px 4px; font-size: 0.82rem; text-align: center; }
+  .card { padding: 14px; }
+  .big { font-size: 2.3rem; }
+  .part { grid-template-columns: 1fr 70px 78px; padding: 8px 4px; }
+  .checks { grid-template-columns: 1fr 1fr; }
+  .tabs { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; margin-bottom: 10px; }
+  .tabs button { border-radius: 10px; padding: 6px 2px; background: var(--soft); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; min-width: 0; }
+  .tabs .s { font: 1rem Georgia, serif; }
+  .tabs .v { font-size: 0.62rem; font-weight: 650; overflow: hidden; max-width: 100%; }
+  .tabs button[aria-selected="true"] { border-color: var(--accent); }
+  .math { grid-template-columns: 1fr; }
+}
+
+/* ---------- demo mode (developer only): fixed recording frame and captions ---------- */
+body.demo .app { width: 1280px; max-width: none; }
+body.demo .demo-active { outline: 3px solid var(--c, var(--accent)); outline-offset: 2px; border-radius: 4px; }
+#demo-caption { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: rgba(31, 56, 100, 0.92); color: #fff; padding: 8px 18px; border-radius: 8px; font-size: 1.2rem; max-width: 80%; text-align: center; }
+
+/* ---------- print: the one-page cheatsheet poster (Letter and A4, landscape) ----------
+   The same page, re-laid out: every Greek pane and both checks side by side, sliders replaced by their values. */
+@page { size: landscape; margin: 6mm; }
+@media print {
+  /* light on paper, whatever the theme or the system setting (the dark system rule has the same specificity) */
+  :root, :root:not([data-theme="light"]), :root[data-theme="dark"] {
+    --bg: #fff; --card: #fff; --ink: #111316; --muted: #57606a; --faint: #8c939b; --line: #d0d7de; --soft: #f6f8fa;
+    --accent: #4f5bd5; --delta: #1d4ed8; --gamma: #7e22ce; --theta: #c2410c; --vega: #0f766e; --rho: #4b5563;
+    --shadow: none; color-scheme: light;
+  }
+  html { font-size: 7.4px; background: #fff; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .app { height: auto; min-height: 0; grid-template-rows: none; max-width: none; padding: 0; gap: 5px; grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas: "top top top" "ctrl res checks" "delta gamma theta" "vega rho example" "foot foot foot"; }
+  header { background: var(--accent); color: #fff; border-radius: 8px; padding: 5px 12px; }
+  header .brand p, header .handle { color: #fff; opacity: 0.9; }
+  .seg { background: none; padding: 0; }
+  .seg label:has(input:not(:checked)) { display: none; }
+  .seg input:checked + span { background: #fff; color: var(--accent); box-shadow: none; }
+  .card { padding: 6px 8px; border-radius: 8px; break-inside: avoid; }
+  .ctrl { gap: 5px; }
+  .focus { display: contents; }
+  .viewseg, .hint, .payoff, .tabs, .iconbtn, #reset, .disclose, input[type="range"], .edit-toggle, .range-notes, #demo-caption, .pane-check, .yours { display: none !important; }
+  .pane { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; break-inside: avoid; }
+  #card-delta { grid-area: delta; } #card-gamma { grid-area: gamma; } #card-theta { grid-area: theta; }
+  #card-vega { grid-area: vega; } #card-rho { grid-area: rho; } #checks-print { grid-area: checks; } .rule { display: none !important; }
+  .print-only { display: block; } #example { grid-area: example; }
+  .checks-table td, .checks-table th { font-size: 0.8rem; }
+  .checks-table td:nth-child(2) { white-space: normal; text-align: left; }
+  .checks-table td:last-child { color: var(--muted); }
+  #checks-print h2 { font-size: 1.1rem; margin-bottom: 2px; }
+  .checks { display: none; }
+  .disclose[aria-expanded="false"] + .rates, .disclose[aria-expanded="false"] + .math { display: grid; }
+  .rates { display: block !important; margin-top: 4px; }
+  .glyph { min-width: 24px; height: 24px; border-radius: 6px; font-size: 1.2rem; }
+  .fhead { gap: 6px; }
+  .fhead h2 { font-size: 1.1rem; }
+  .oneliner { font-size: 0.95rem; margin: 4px 0 2px; }
+  .math { margin-top: 3px; gap: 6px; }
+  svg.chart { max-height: 12mm; margin: 1px 0; }
+  #gr1-intro, #gr2-intro, #gr3-intro, .rule .oneliner { display: none; }
+  .rule .inputs { margin: 2px 0; max-width: none; }
+  .rule .field { flex-direction: row; align-items: baseline; gap: 6px; padding: 1px 6px; }
+  .thumb { font-size: 0.85rem; margin: 2px 0; }
+  .meaning { margin-top: 3px; }
+  .res.editing .gedit { display: none; }
+  .res.editing .bar { display: block; }
+  .res.editing .part { grid-template-columns: 1fr 90px 84px; }
+  .chart text { font-size: 15px; }
+  .example h2 { font-size: 1.1rem; }
+  .big { font-size: 1.9rem; }
+  .part, .res.editing .part { padding: 1px 6px; }
+  .parts-head { margin-top: 4px; }
+  .checks { margin-top: 4px; gap: 4px; }
+  .chk { padding: 3px 6px; }
+  .slider { margin-bottom: 2px; grid-template-areas: "name box"; }
+  .field { padding: 2px 6px; }
+  .setup { gap: 4px; }
+  .premium { margin-top: 4px; }
+  th, td { padding-top: 1px; padding-bottom: 1px; }
+  .total { display: block; }
+  .warnings { margin: 4px 0 0; padding: 2px 6px; font-size: 0.75rem; }
+  .warnings li { display: inline; }
+  .warnings li + li::before { content: " · "; }
+  .gedit input[type="number"], .slider input[type="number"] { border: none; }
+  footer { font-size: 0.7rem; }
+}
+
+/* Phones (narrow and touch) get the Friendly view only; a narrow or zoomed desktop window keeps the switch */
+@media (max-width: 720px) and (pointer: coarse) {
+  header .viewseg { display: none; }
+}
+
+/* ---------- poster view (header switch): the v1.1 page, isolated in a shadow root on #poster ----------
+   Its own CSS is src/poster/style.css. These rules only swap the two views and give the poster v1.1's root font size
+   (its sizes are in rem: 14px on screen, 7.7px in print) and page background. Print follows the view on screen. */
+#poster { display: none; }
+:root[data-view="poster"] { font-size: 14px; background: #f6f8fa; color-scheme: light; }
+:root[data-view="poster"] #app, :root[data-view="poster"] #demo-caption { display: none !important; }
+:root[data-view="poster"] #poster { display: block; }
+@media print {
+  :root[data-view="poster"] { font-size: 7.7px; background: #fff; }
+}
+</style>
+</head>
+<body>
+<!-- Greeks Cheatsheet v1.2 (2026-12-06). Required Notice: Copyright 2026 spreadshed (https://github.com/spreadshed). Free for noncommercial use under the PolyForm Noncommercial License 1.0.0: https://polyformproject.org/licenses/noncommercial/1.0.0 -->
+<div class="app" id="app">
+  <header>
+    <div class="brand"><h1>Greeks Cheatsheet</h1><p>Greeks, explained: move the stock, the clock or volatility, and see what each Greek does to you.</p></div>
+    <div class="seg" role="radiogroup" aria-label="Your position">
+      <label><input type="radio" name="position" id="pos-short-call" data-side="-1" data-kind="call" checked><span>Sell call</span></label>
+      <label><input type="radio" name="position" id="pos-short-put" data-side="-1" data-kind="put"><span>Sell put</span></label>
+      <label><input type="radio" name="position" id="pos-long-call" data-side="1" data-kind="call"><span>Buy call</span></label>
+      <label><input type="radio" name="position" id="pos-long-put" data-side="1" data-kind="put"><span>Buy put</span></label>
+    </div>
+    <div class="spacer"></div>
+    <span class="handle">@TheSpreadShed · v1.2</span>
+    <div class="seg viewseg" role="radiogroup" aria-label="View">
+      <label><input type="radio" name="view" id="view-friendly" value="friendly" autocomplete="off" checked><span>Friendly</span></label>
+      <label><input type="radio" name="view" id="view-poster" value="poster" autocomplete="off"><span>Poster</span></label>
+    </div>
+    <button type="button" class="iconbtn" id="theme" aria-label="Switch between light and dark" title="Light / dark">◐</button>
+  </header>
+
+  <div class="ctrl">
+    <section class="card setupcard" id="option" aria-label="The option">
+      <p class="label">The option</p>
+      <div class="setup"><label class="field"><span>Stock price ($)</span><input type="number" data-key="stock" min="1" max="1000" step="0.01" aria-label="Stock price ($)"></label><label class="field only-market"><span>Strike ($)</span><input type="number" data-key="strike" min="1" max="1000" step="0.01" aria-label="Strike ($)"></label><label class="field only-market"><span>Days to expiry</span><input type="number" data-key="days" min="1" max="730" step="1" aria-label="Days to expiry"></label><label class="field only-market"><span>IV (%)</span><input type="number" data-key="iv" min="1" max="200" step="0.5" aria-label="IV (%)"></label></div>
+      <div class="premium only-market"><span id="premium-label">Premium you collect</span><b class="num" id="premium"></b></div>
+      <p class="hint only-greeks">Edit greeks is on: enter the Greeks of one long option, per share, as your broker quotes them. Short or Long only flips your P/L. The stock price is still used for GR1 and GR2.</p>
+    </section>
+    <section class="card whatif" id="whatif" aria-label="What if">
+      <div class="row"><p class="label">What if…</p><button type="button" class="linkbtn" id="reset">Reset</button></div>
+      <label class="slider"><span class="name">Stock moves ($)</span><input type="range" data-key="dS" min="-10" max="10" step="0.01" aria-label="Stock moves ($)"><input type="number" data-key="dS" min="-10" max="10" step="0.01" aria-label="Stock moves ($) value"></label><label class="slider"><span class="name">Days pass</span><input type="range" data-key="dt" min="0" max="30" step="1" aria-label="Days pass"><input type="number" data-key="dt" min="0" max="30" step="1" aria-label="Days pass value"></label><label class="slider"><span class="name">IV changes (pts)</span><input type="range" data-key="dIV" min="-10" max="10" step="0.5" aria-label="IV changes (pts)"><input type="number" data-key="dIV" min="-10" max="10" step="0.5" aria-label="IV changes (pts) value"></label>
+      <button type="button" class="disclose" id="rates-toggle" aria-expanded="false" aria-controls="rates">Rates</button>
+      <div class="rates" id="rates"><label class="slider"><span class="name">Rates change (pts)</span><input type="range" data-key="dr" min="-2" max="2" step="0.25" aria-label="Rates change (pts)"><input type="number" data-key="dr" min="-2" max="2" step="0.25" aria-label="Rates change (pts) value"></label><label class="field only-market"><span>Rate (%)</span><input type="number" data-key="rate" min="0" max="10" step="0.25" aria-label="Rate (%)"></label></div>
+    </section>
+  </div>
+
+  <section class="card res" id="res" aria-label="Your profit or loss">
+    <div class="hero">
+      <p class="cap" id="hero-cap"></p>
+      <div class="big num" id="pl-total"></div>
+      <p class="sub" id="summary"></p>
+      <p class="exact only-market" id="exact"></p>
+    </div>
+    <div class="row parts-head">
+      <p class="label">Where it comes from</p>
+      <label class="edit-toggle"><input type="checkbox" id="edit-greeks" role="switch"><span>Edit greeks</span></label>
+    </div>
+    <p class="shortcut">dP ≈ <b data-greek="delta">Δ</b>·dS + ½<b data-greek="gamma">Γ</b>·dS² + <b data-greek="theta">Θ</b>·dt + <b data-greek="vega">V</b>·dσ + <b data-greek="rho">ρ</b>·dr</p>
+    <div class="parts" id="parts"><div class="part" data-greek="delta" data-sel="delta">
+      <button type="button" class="pick" data-sel="delta"><span class="sym">Δ</span><span class="nm">Delta<small><span id="v-delta"></span> × <span id="ch-delta"></span> = <span id="p-delta"></span></small></span></button>
+      <span class="bar" aria-hidden="true"><i></i></span>
+      <label class="gedit"><span class="name">Δ delta</span><input type="range" data-key="delta" min="-1" max="1" step="0.0001" aria-label="Δ delta"><input type="number" data-key="delta" min="-1" max="1" step="0.0001" aria-label="Δ delta value"></label>
+      <b class="val num" id="pl-delta"></b>
+    </div>
+    <div class="part" data-greek="gamma" data-sel="gamma">
+      <button type="button" class="pick" data-sel="gamma"><span class="sym">Γ</span><span class="nm">Gamma<small><span id="v-gamma"></span> × <span id="ch-gamma"></span> = <span id="p-gamma"></span></small></span></button>
+      <span class="bar" aria-hidden="true"><i></i></span>
+      <label class="gedit"><span class="name">Γ gamma</span><input type="range" data-key="gamma" min="0" max="0.5" step="0.0001" aria-label="Γ gamma"><input type="number" data-key="gamma" min="0" max="0.5" step="0.0001" aria-label="Γ gamma value"></label>
+      <b class="val num" id="pl-gamma"></b>
+    </div>
+    <div class="part" data-greek="theta" data-sel="theta">
+      <button type="button" class="pick" data-sel="theta"><span class="sym">Θ</span><span class="nm">Theta<small><span id="v-theta"></span> × <span id="ch-theta"></span> = <span id="p-theta"></span></small></span></button>
+      <span class="bar" aria-hidden="true"><i></i></span>
+      <label class="gedit"><span class="name">Θ theta ($/day)</span><input type="range" data-key="theta" min="-1" max="0.1" step="0.0001" aria-label="Θ theta ($/day)"><input type="number" data-key="theta" min="-1" max="0.1" step="0.0001" aria-label="Θ theta ($/day) value"></label>
+      <b class="val num" id="pl-theta"></b>
+    </div>
+    <div class="part" data-greek="vega" data-sel="vega">
+      <button type="button" class="pick" data-sel="vega"><span class="sym">V</span><span class="nm">Vega<small><span id="v-vega"></span> × <span id="ch-vega"></span> = <span id="p-vega"></span></small></span></button>
+      <span class="bar" aria-hidden="true"><i></i></span>
+      <label class="gedit"><span class="name">V vega ($/IV pt)</span><input type="range" data-key="vega" min="0" max="2" step="0.0001" aria-label="V vega ($/IV pt)"><input type="number" data-key="vega" min="0" max="2" step="0.0001" aria-label="V vega ($/IV pt) value"></label>
+      <b class="val num" id="pl-vega"></b>
+    </div>
+    <div class="part" data-greek="rho" data-sel="rho">
+      <button type="button" class="pick" data-sel="rho"><span class="sym">ρ</span><span class="nm">Rho<small><span id="v-rho"></span> × <span id="ch-rho"></span> = <span id="p-rho"></span></small></span></button>
+      <span class="bar" aria-hidden="true"><i></i></span>
+      <label class="gedit"><span class="name">ρ rho ($/rate pt)</span><input type="range" data-key="rho" min="-3" max="3" step="0.0001" aria-label="ρ rho ($/rate pt)"><input type="number" data-key="rho" min="-3" max="3" step="0.0001" aria-label="ρ rho ($/rate pt) value"></label>
+      <b class="val num" id="pl-rho"></b>
+    </div></div>
+    <p class="total num">Total <span id="p-total"></span> a share</p>
+    <div class="payoff" id="payoff-box">
+      <div class="row"><p class="label">P/L by stock price</p><span class="legend" id="payoff-legend"></span></div>
+      <svg class="chart" id="payoff" viewBox="0 0 400 130" role="img" aria-label="Your P/L per contract across stock prices"></svg>
+    </div>
+    <div class="checks" id="checks">
+      <button type="button" class="chk" data-sel="gr1" title="GR1 Theta vs gamma"><span class="chk-name">GR1 Θ vs Γ</span><span class="chk-val num" id="chk-gr1"></span><span class="verdict" id="chk-gr1-v"></span></button>
+      <button type="button" class="chk" data-sel="gr2" title="GR2 Delta after a move"><span class="chk-name">GR2 Δ move</span><span class="chk-val num" id="chk-gr2"></span><span class="verdict" id="chk-gr2-v"></span></button>
+      <button type="button" class="chk" data-sel="gr3" title="GR3 5-point IV move"><span class="chk-name">GR3 IV move</span><span class="chk-val num" id="chk-gr3"></span><span class="verdict" id="chk-gr3-v"></span></button>
+      <button type="button" class="chk" data-sel="gr4" title="GR4 Estimate vs exact"><span class="chk-name">GR4 vs exact</span><span class="chk-val num" id="chk-gr4"></span><span class="verdict" id="chk-gr4-v"></span></button>
+    </div>
+    <ul class="warnings" id="warnings" hidden></ul>
+    <ul class="range-notes" id="range-notes" hidden></ul>
+  </section>
+
+  <section class="card focus" id="focus" aria-live="polite">
+    <div class="tabs" role="tablist" aria-label="Pick a Greek or a check"><button type="button" role="tab" data-sel="delta"><span class="s">Δ</span><span class="v" id="tab-delta"></span></button><button type="button" role="tab" data-sel="gamma"><span class="s">Γ</span><span class="v" id="tab-gamma"></span></button><button type="button" role="tab" data-sel="theta"><span class="s">Θ</span><span class="v" id="tab-theta"></span></button><button type="button" role="tab" data-sel="vega"><span class="s">V</span><span class="v" id="tab-vega"></span></button><button type="button" role="tab" data-sel="rho"><span class="s">ρ</span><span class="v" id="tab-rho"></span></button><button type="button" role="tab" data-sel="gr1"><span class="s">GR1</span><span class="v" id="tab-gr1"></span></button><button type="button" role="tab" data-sel="gr2"><span class="s">GR2</span><span class="v" id="tab-gr2"></span></button><button type="button" role="tab" data-sel="gr3"><span class="s">GR3</span><span class="v" id="tab-gr3"></span></button><button type="button" role="tab" data-sel="gr4"><span class="s">GR4</span><span class="v" id="tab-gr4"></span></button></div>
+    <section class="pane greek" data-greek="delta" data-sel="delta" id="card-delta">
+      <div class="fhead"><div class="glyph">Δ</div><div><h2>Delta</h2><span class="tag">Direction</span></div><div class="gval"><b class="num" id="f-delta"></b><span>per $1 stock move</span></div></div>
+      <p class="oneliner measures">Price change of the option for a $1 move in the stock.</p>
+      <p class="yours" id="yours-delta"></p>
+      <svg class="chart" id="chart-delta" viewBox="0 0 400 150" role="img" aria-label="Delta chart"></svg>
+      <p class="thumb">Often read as the chance of finishing in the money (|delta| 0.30 ≈ 30%); strictly that&#x27;s N(d2), a bit lower: 0.28 for the sample. Also the shares the option behaves like: 0.30 × 100 = 30.</p>
+      <p class="pane-check" id="link-delta"></p>
+      <button type="button" class="disclose mathbtn" aria-expanded="false">Show the math</button>
+      <div class="math">
+        <table class="signs"><thead><tr><th>Position</th><th>Sign</th></tr></thead><tbody><tr data-row="long-call"><td>Long call</td><td class="sign">+</td></tr><tr data-row="short-call"><td>Short call</td><td class="sign">−</td></tr><tr data-row="long-put"><td>Long put</td><td class="sign">−</td></tr><tr data-row="short-put"><td>Short put</td><td class="sign">+</td></tr></tbody></table>
+        <pre class="formula">Call: Δ = N(d1)
+Put:  Δ = N(d1) − 1</pre>
+      </div>
+    </section>
+    <section class="pane greek" data-greek="gamma" data-sel="gamma" id="card-gamma">
+      <div class="fhead"><div class="glyph">Γ</div><div><h2>Gamma</h2><span class="tag">Acceleration</span></div><div class="gval"><b class="num" id="f-gamma"></b><span>delta per $1 move</span></div></div>
+      <p class="oneliner measures">Change in delta for a $1 move in the stock.</p>
+      <p class="yours" id="yours-gamma"></p>
+      <svg class="chart" id="chart-gamma" viewBox="0 0 400 150" role="img" aria-label="Gamma chart"></svg>
+      <p class="thumb">Highest at the money and close to expiration. Short-dated sellers feel it most: every move pushes delta against them.</p>
+      <p class="pane-check" id="link-gamma"></p>
+      <button type="button" class="disclose mathbtn" aria-expanded="false">Show the math</button>
+      <div class="math">
+        <table class="signs"><thead><tr><th>Position</th><th>Sign</th></tr></thead><tbody><tr data-row="long-call"><td>Long call</td><td class="sign">+</td></tr><tr data-row="short-call"><td>Short call</td><td class="sign">−</td></tr><tr data-row="long-put"><td>Long put</td><td class="sign">+</td></tr><tr data-row="short-put"><td>Short put</td><td class="sign">−</td></tr></tbody></table>
+        <pre class="formula">Γ = N&#x27;(d1) / (S · σ · √T)
+same for calls and puts</pre>
+      </div>
+    </section>
+    <section class="pane greek" data-greek="theta" data-sel="theta" id="card-theta">
+      <div class="fhead"><div class="glyph">Θ</div><div><h2>Theta</h2><span class="tag">Time</span></div><div class="gval"><b class="num" id="f-theta"></b><span>$ per day</span></div></div>
+      <p class="oneliner measures">Price change of the option when one calendar day passes, all else equal.</p>
+      <p class="yours" id="yours-theta"></p>
+      <svg class="chart" id="chart-theta" viewBox="0 0 400 150" role="img" aria-label="Theta chart"></svg>
+      <p class="thumb">Time decay speeds up in the last 30 days and is largest at the money. Sellers collect it; buyers pay it. Deep in-the-money puts can have a positive theta.</p>
+      <p class="pane-check" id="link-theta"></p>
+      <button type="button" class="disclose mathbtn" aria-expanded="false">Show the math</button>
+      <div class="math">
+        <table class="signs"><thead><tr><th>Position</th><th>Sign</th></tr></thead><tbody><tr data-row="long-call"><td>Long call</td><td class="sign">−</td></tr><tr data-row="short-call"><td>Short call</td><td class="sign">+</td></tr><tr data-row="long-put"><td>Long put</td><td class="sign">−</td></tr><tr data-row="short-put"><td>Short put</td><td class="sign">+</td></tr></tbody></table>
+        <pre class="formula">Call: Θ = −S·N&#x27;(d1)·σ/(2√T) − r·K·e^(−rT)·N(d2)
+Put:  Θ = −S·N&#x27;(d1)·σ/(2√T) + r·K·e^(−rT)·N(−d2)
+per year; ÷ 365 per day</pre>
+      </div>
+    </section>
+    <section class="pane greek" data-greek="vega" data-sel="vega" id="card-vega">
+      <div class="fhead"><div class="glyph">V</div><div><h2>Vega</h2><span class="tag">Volatility</span></div><div class="gval"><b class="num" id="f-vega"></b><span>$ per IV point</span></div></div>
+      <p class="oneliner measures">Price change of the option when implied volatility rises 1 point.</p>
+      <p class="yours" id="yours-vega"></p>
+      <svg class="chart" id="chart-vega" viewBox="0 0 400 150" role="img" aria-label="Vega chart"></svg>
+      <p class="thumb">Longer-dated options carry more vega. IV often drops right after earnings (IV crush), which helps sellers and hurts buyers.</p>
+      <p class="pane-check" id="link-vega"></p>
+      <button type="button" class="disclose mathbtn" aria-expanded="false">Show the math</button>
+      <div class="math">
+        <table class="signs"><thead><tr><th>Position</th><th>Sign</th></tr></thead><tbody><tr data-row="long-call"><td>Long call</td><td class="sign">+</td></tr><tr data-row="short-call"><td>Short call</td><td class="sign">−</td></tr><tr data-row="long-put"><td>Long put</td><td class="sign">+</td></tr><tr data-row="short-put"><td>Short put</td><td class="sign">−</td></tr></tbody></table>
+        <pre class="formula">V = S · N&#x27;(d1) · √T
+same for calls and puts; ÷ 100 per point</pre>
+      </div>
+    </section>
+    <section class="pane greek" data-greek="rho" data-sel="rho" id="card-rho">
+      <div class="fhead"><div class="glyph">ρ</div><div><h2>Rho</h2><span class="tag">Rates</span></div><div class="gval"><b class="num" id="f-rho"></b><span>$ per rate point</span></div></div>
+      <p class="oneliner measures">Price change of the option when interest rates rise 1 point.</p>
+      <p class="yours" id="yours-rho"></p>
+      <svg class="chart" id="chart-rho" viewBox="0 0 400 150" role="img" aria-label="Rho chart"></svg>
+      <p class="thumb">Tiny for options that expire within a few months. It matters for LEAPS and when rates move a lot.</p>
+      <p class="pane-check" id="link-rho"></p>
+      <button type="button" class="disclose mathbtn" aria-expanded="false">Show the math</button>
+      <div class="math">
+        <table class="signs"><thead><tr><th>Position</th><th>Sign</th></tr></thead><tbody><tr data-row="long-call"><td>Long call</td><td class="sign">+</td></tr><tr data-row="short-call"><td>Short call</td><td class="sign">−</td></tr><tr data-row="long-put"><td>Long put</td><td class="sign">−</td></tr><tr data-row="short-put"><td>Short put</td><td class="sign">+</td></tr></tbody></table>
+        <pre class="formula">Call: ρ = K·T·e^(−rT)·N(d2)
+Put:  ρ = −K·T·e^(−rT)·N(−d2)
+÷ 100 per point</pre>
+      </div>
+    </section>
+
+    <section class="pane rule" id="gr1" data-sel="gr1">
+      <div class="fhead"><div class="glyph">GR1</div><div><h2>Theta vs gamma</h2><span class="tag" id="gr1-label"></span></div><span class="verdict" id="gr1-verdict"></span></div>
+      <p class="oneliner" id="gr1-intro"></p>
+      <div class="inputs"><label class="field"><span>Expected volatility (%)</span><input type="number" id="gr1-vol" data-key="vol" min="0.5" max="500" step="0.5" aria-label="Expected volatility (%)"></label></div>
+      <table class="kv">
+        <tr class="only-market"><td>Theta without interest, Θ + r·(S·Δ − P) / 365</td><td id="gr1-theta"></td></tr>
+        <tr><td>Break-even daily move: gamma's P/L = one day's theta, √(2·|Θ| / Γ)</td><td id="gr1-be"></td></tr>
+        <tr><td>Expected daily move (stock × volatility / √365)</td><td id="gr1-move"></td></tr>
+        <tr><td id="gr1-ratio-label">Ratio</td><td id="gr1-ratio"></td></tr>
+      </table>
+      <p class="thresholds">PASS ≥ 1.00x · WARN 0.75x to 1.00x · FAIL below 0.75x. Expected volatility is your view, for example the stock's historical volatility. With the option's own IV, a fairly priced option scores about 1.00x<span class="only-greeks"> if it is short-dated and rates are low (theta also holds interest: a fair put leans toward the buyer, a call toward the seller)</span>: a lower volatility favors sellers, a higher one buyers.</p>
+      <p class="meaning" id="gr1-meaning"></p>
+      <p class="note" id="gr1-caveat" hidden></p>
+    </section>
+
+    <section class="pane rule" id="gr2" data-sel="gr2">
+      <div class="fhead"><div class="glyph">GR2</div><div><h2>Delta after a move against you</h2><span class="tag" id="gr2-label"></span></div><span class="verdict" id="gr2-verdict"></span></div>
+      <p class="oneliner" id="gr2-intro"></p>
+      <table class="kv">
+        <tr><td>Delta now</td><td id="gr2-now"></td></tr>
+        <tr><td id="gr2-after-label">Delta after the move</td><td id="gr2-after"></td></tr>
+      </table>
+      <p class="thresholds">|Delta| after the move: PASS ≤ 0.30 · WARN ≤ 0.40 · FAIL above 0.40.</p>
+      <p class="meaning" id="gr2-meaning"></p>
+    </section>
+
+    <section class="pane rule" id="gr3" data-sel="gr3">
+      <div class="fhead"><div class="glyph">GR3</div><div><h2>A 5-point IV move against you</h2><span class="tag" id="gr3-label"></span></div><span class="verdict" id="gr3-verdict"></span></div>
+      <p class="oneliner" id="gr3-intro"></p>
+      <table class="kv">
+        <tr><td>Vega</td><td id="gr3-vega"></td></tr>
+        <tr><td>Cost of 5 IV points, 5 × vega</td><td id="gr3-loss"></td></tr>
+        <tr><td>Premium</td><td id="gr3-premium"></td></tr>
+        <tr><td>Cost ÷ premium</td><td id="gr3-ratio"></td></tr>
+      </table>
+      <p class="thresholds">Cost ÷ premium: PASS ≤ 50% · WARN ≤ 100% · FAIL above 100%. Needs Market mode (the premium).</p>
+      <p class="meaning" id="gr3-meaning"></p>
+    </section>
+
+    <section class="pane rule" id="gr4" data-sel="gr4">
+      <div class="fhead"><div class="glyph">GR4</div><div><h2>Greeks estimate vs exact</h2><span class="tag" id="gr4-label"></span></div><span class="verdict" id="gr4-verdict"></span></div>
+      <p class="oneliner">The Greeks are a shortcut. This check reprices the option with Black-Scholes after your what-if and compares.</p>
+      <table class="kv">
+        <tr><td>Greeks estimate, change a share</td><td id="gr4-estimate"></td></tr>
+        <tr><td>Exact reprice, change a share</td><td id="gr4-exact"></td></tr>
+        <tr><td>Gap</td><td id="gr4-gap"></td></tr>
+        <tr><td>Gap ÷ exact change</td><td id="gr4-ratio"></td></tr>
+      </table>
+      <p class="thresholds">Gap ÷ exact change: PASS ≤ 5% · WARN ≤ 10% · FAIL above 10%. A gap under $0.01 a share passes. Needs Market mode.</p>
+      <p class="meaning" id="gr4-meaning"></p>
+    </section>
+  </section>
+
+  <section class="card print-only" id="checks-print">
+    <h2>Checks</h2>
+    <table class="kv checks-table">
+      <thead><tr><th>Check</th><th>From</th><th>Value</th><th>Verdict</th><th>PASS · WARN</th></tr></thead>
+      <tbody id="checks-rows"></tbody>
+    </table>
+    <p class="note" id="checks-note"></p>
+  </section>
+
+  <section class="card example print-only" id="example">
+    <h2>Worked example</h2>
+    <p>Short one 30-day $105 call. Stock $100, IV 30%, rate 4%, no dividends. Premium $1.662 a share, $166.20 a contract. The page starts here.</p>
+    <table class="kv">
+      <tr data-greek="delta"><td>Δ 0.3135</td><td>Stock up $1: the call gains $31.35, which you lose as the seller.</td></tr>
+      <tr data-greek="gamma"><td>Γ 0.0412</td><td>Stock up $1: delta rises by 0.04.</td></tr>
+      <tr data-greek="theta"><td>Θ&nbsp;−0.0541</td><td>One day passes: the call loses $5.41, which you keep.</td></tr>
+      <tr data-greek="vega"><td>V 0.1016</td><td>IV up 1 point: the call gains $10.16.</td></tr>
+      <tr data-greek="rho"><td>ρ 0.0244</td><td>Rates up 1 point: the call gains $2.44.</td></tr>
+    </table>
+    <p>GR1: 1.03x PASS from the broker's theta; 1.00x once interest is taken out. GR2: delta 0.38 after a $1.57 rise, WARN. GR3: IV +5 costs $0.508, 30.6% of the premium, PASS. GR4: stock +$1 and a day later the exact change is +$0.2764 against the Greeks' +$0.2800, 1.3%, PASS.</p>
+    <p class="note">Second-order Greeks, not covered here: vanna (delta vs IV), charm (delta vs time), vomma (vega vs IV).</p>
+  </section>
+
+  <footer>
+    <span>Greeks Cheatsheet v1.2 · 2026-12-06 · Black-Scholes, no dividends</span>
+    <span>Educational tool, not financial advice. Always confirm numbers with your broker.</span>
+    <span>Required Notice: Copyright 2026 spreadshed (https://github.com/spreadshed). Free for noncommercial use under the PolyForm Noncommercial License 1.0.0: https://polyformproject.org/licenses/noncommercial/1.0.0</span>
+  </footer>
+</div>
+<div id="poster"></div>
+<template id="poster-template">
+<style>
+/* Poster view: the v1.1 stylesheet, in the poster's shadow root. Changes from v1.1: html → :host, with the root font
+   size (14px, 7.7px in print) and page background set on the document by style.css; body → .page; no demo or @page
+   rules (style.css has the same @page); the view switch at the end. */
+/* One color per Greek, always next to its name. Red, amber and green are only for PASS / WARN / FAIL. */
+:host {
+  all: initial; --c: initial; /* nothing inherits from the Friendly page */
   --delta: #1d4ed8; --gamma: #7e22ce; --theta: #c2410c; --vega: #0f766e; --rho: #4b5563;
   --band: #1f3864; --ink: #1f2328; --muted: #57606a; --line: #d0d7de; --paper: #ffffff; --soft: #f6f8fa;
   --pass-bg: #c6efce; --pass: #006100; --warn-bg: #ffeb9c; --warn: #9c5700; --fail-bg: #ffc7ce; --fail: #9c0006;
 }
 * { box-sizing: border-box; }
-html { font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ink); background: var(--soft); }
-body { margin: 0 auto; max-width: 1400px; padding: 12px; }
+:host { font: 1rem/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ink); }
+.page { margin: 0 auto; max-width: 1400px; padding: 12px; }
 h1, h2 { margin: 0; }
 h2 { font-size: 1.05rem; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
 p { margin: 4px 0; }
@@ -39,9 +662,9 @@ th { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
 .modes label { display: flex; align-items: center; gap: 4px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; color: var(--muted); }
 .modes label:has(input:checked) { border-color: var(--band); color: var(--ink); background: var(--soft); }
 .modes h2 { margin: 0; color: inherit; }
-body[data-mode="market"] .only-greeks, body[data-mode="greeks"] .only-market { display: none !important; }
-body[data-mode="market"] .greek-input input[type="range"] { display: none; }
-body[data-mode="market"] .greek-input input[type="number"] { border-color: transparent; background: var(--soft); font-weight: 700; }
+.page[data-mode="market"] .only-greeks, .page[data-mode="greeks"] .only-market { display: none !important; }
+.page[data-mode="market"] .greek-input input[type="range"] { display: none; }
+.page[data-mode="market"] .greek-input input[type="number"] { border-color: transparent; background: var(--soft); font-weight: 700; }
 .market { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 6px 0; font-size: 0.85rem; }
 .market .field { display: grid; gap: 2px; align-content: start; }
 .market .field input[type="range"] { width: 100%; }
@@ -63,9 +686,9 @@ b[data-greek], tr[data-greek] td:first-child { color: var(--c); }
 .chart text { font-size: 8px; fill: var(--muted); }
 
 /* Hovering a Greek's name highlights it everywhere */
-body[data-hl="delta"] [data-greek="delta"], body[data-hl="gamma"] [data-greek="gamma"],
-body[data-hl="theta"] [data-greek="theta"], body[data-hl="vega"] [data-greek="vega"],
-body[data-hl="rho"] [data-greek="rho"] { background: color-mix(in srgb, var(--c) 12%, white); }
+.page[data-hl="delta"] [data-greek="delta"], .page[data-hl="gamma"] [data-greek="gamma"],
+.page[data-hl="theta"] [data-greek="theta"], .page[data-hl="vega"] [data-greek="vega"],
+.page[data-hl="rho"] [data-greek="rho"] { background: color-mix(in srgb, var(--c) 12%, white); }
 
 .formula { display: block; background: var(--soft); border-radius: 6px; padding: 4px 8px; margin: 4px 0; font-size: 0.85rem; white-space: pre-wrap; }
 .lead .formula { margin-top: 6px; }
@@ -118,16 +741,9 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4p
   .modes { flex-wrap: wrap; }
 }
 
-/* Demo mode (developer only): fixed recording frame and captions */
-body.demo { width: 1280px; max-width: none; }
-body.demo .demo-active { outline: 3px solid var(--c, var(--band)); outline-offset: 2px; border-radius: 4px; }
-#demo-caption { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: rgba(31, 56, 100, 0.92); color: #fff; padding: 8px 18px; border-radius: 8px; font-size: 1.2rem; max-width: 80%; text-align: center; }
-
 /* Print: one landscape page (Letter and A4); sliders give way to their values */
-@page { size: landscape; margin: 6mm; }
 @media print {
-  html { font-size: 7.7px; background: #fff; }
-  body { max-width: none; padding: 0; }
+  .page { max-width: none; padding: 0; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .grid { grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
   .dial { grid-column: span 2; }
@@ -141,7 +757,7 @@ body.demo .demo-active { outline: 3px solid var(--c, var(--band)); outline-offse
   .market { margin: 3px 0; }
   .box { break-inside: avoid; padding: 6px 8px; }
   .band { padding: 6px 12px; }
-  input[type="range"], button, #demo-caption, .range-notes { display: none !important; }
+  input[type="range"], button, #demo-caption, .range-notes, .viewswitch { display: none !important; }
   .slider { grid-template-columns: 9.5em 1fr; }
   input[type="number"] { border: none; padding: 0; font-weight: 700; -moz-appearance: textfield; }
   input[type="number"]::-webkit-inner-spin-button { display: none; }
@@ -151,17 +767,33 @@ body.demo .demo-active { outline: 3px solid var(--c, var(--band)); outline-offse
   .warnings { margin: 2px 0; padding: 1px 6px; font-size: 0.75rem; }
   .warnings li { display: inline; }
   .warnings li + li::before { content: " · "; }
+  /* v1.2: GR3 and GR4 print compact (title, verdict, numbers) so the poster stays one page */
+  #gr3 > p, #gr4 > p { display: none; }
+  #gr3 .kv tbody, #gr4 .kv tbody { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; }
+  #gr3 .kv tr, #gr4 .kv tr { display: flex; justify-content: space-between; gap: 6px; }
 }
+
+/* v1.2: GR3 and GR4 sit side by side under the dial; GR1 and GR2 span both rows beside them */
+.rules { grid-row: span 2; }
+
+/* v1.2: the Friendly | Poster switch in the band */
+.viewswitch { display: inline-flex; gap: 4px; margin-top: 6px; }
+.viewswitch label { padding: 1px 10px; border: 1px solid rgba(255, 255, 255, 0.5); border-radius: 4px; font-size: 0.8rem; font-weight: 400; cursor: pointer; }
+.viewswitch label:has(input:checked) { background: #fff; color: var(--band); font-weight: 700; }
+.viewswitch label:has(input:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; }
+.viewswitch input { position: absolute; opacity: 0; pointer-events: none; }
 </style>
-</head>
-<body>
-<!-- Greeks Cheatsheet v1.1 (2026-12-05). Required Notice: Copyright 2026 spreadshed (https://github.com/spreadshed). Free for noncommercial use under the PolyForm Noncommercial License 1.0.0: https://polyformproject.org/licenses/noncommercial/1.0.0 -->
+<div class="page" id="poster-page">
+<!-- Poster view: the v1.1 page body, in a shadow root (see poster/app.js). Changes from v1.1: the view switch in
+     the band and the GR3 and GR4 boxes, side by side under the dial. -->
 <header class="band">
   <div>
     <h1>Greeks Cheatsheet</h1>
     <p class="sub">What each Greek measures, and what it does to your option's price. Move a slider and watch the numbers change.</p>
   </div>
-  <div class="brand">@TheSpreadShed<span>v1.1</span></div>
+  <div class="brand">@TheSpreadShed<span>v1.2</span>
+    <div class="viewswitch" role="radiogroup" aria-label="View"><label><input type="radio" name="view" id="pview-friendly" value="friendly">Friendly</label><label><input type="radio" name="view" id="pview-poster" value="poster" checked>Poster</label></div>
+  </div>
 </header>
 
 <main class="grid">
@@ -228,6 +860,32 @@ body.demo .demo-active { outline: 3px solid var(--c, var(--band)); outline-offse
     <p class="meaning" id="gr2-meaning"></p>
   </section>
   </div>
+
+  <section class="box rule" id="gr3">
+    <h2>GR3 A 5-point IV move against you <span class="verdict" id="gr3-verdict"></span></h2>
+    <p id="gr3-intro"></p>
+    <table class="kv">
+      <tr><td>Vega</td><td id="gr3-vega"></td></tr>
+      <tr><td>Cost of 5 IV points, 5 × vega</td><td id="gr3-loss"></td></tr>
+      <tr><td>Premium</td><td id="gr3-premium"></td></tr>
+      <tr><td>Cost ÷ premium</td><td id="gr3-ratio"></td></tr>
+    </table>
+    <p class="thresholds">Cost ÷ premium: PASS ≤ 50% · WARN ≤ 100% · FAIL above 100%. Needs Market mode (the premium).</p>
+    <p class="meaning" id="gr3-meaning"></p>
+  </section>
+
+  <section class="box rule" id="gr4">
+    <h2>GR4 Greeks estimate vs exact <span class="verdict" id="gr4-verdict"></span></h2>
+    <p>The Greeks are a shortcut. This check reprices the option with Black-Scholes after your what-if and compares.</p>
+    <table class="kv">
+      <tr><td>Greeks estimate, change a share</td><td id="gr4-estimate"></td></tr>
+      <tr><td>Exact reprice, change a share</td><td id="gr4-exact"></td></tr>
+      <tr><td>Gap</td><td id="gr4-gap"></td></tr>
+      <tr><td>Gap ÷ exact change</td><td id="gr4-ratio"></td></tr>
+    </table>
+    <p class="thresholds">Gap ÷ exact change: PASS ≤ 5% · WARN ≤ 10% · FAIL above 10%. A gap under $0.01 a share passes. Needs Market mode.</p>
+    <p class="meaning" id="gr4-meaning"></p>
+  </section>
 
   <section class="box card" data-greek="delta" id="card-delta">
     <h2><span class="symbol">Δ</span> Delta</h2>
@@ -308,10 +966,12 @@ Put:  ρ = −K·T·e^(−rT)·N(−d2)
 </main>
 
 <footer>
-  <span>Greeks Cheatsheet v1.1 · 2026-12-05</span>
+  <span>Greeks Cheatsheet v1.2 · 2026-12-06</span>
   <span>Educational tool, not financial advice. Always confirm numbers with your broker.</span>
   <span>Required Notice: Copyright 2026 spreadshed (https://github.com/spreadshed). Free for noncommercial use under the PolyForm Noncommercial License 1.0.0: https://polyformproject.org/licenses/noncommercial/1.0.0</span>
 </footer>
+</div>
+</template>
 <div id="demo-caption" hidden></div>
 <script>
 "use strict";
@@ -398,6 +1058,12 @@ const GR1_PASS = 1.0;
 const GR1_WARN = 0.75;
 const GR2_PASS = 0.3;
 const GR2_WARN = 0.4;
+const GR3_JUMP = 5; // IV points
+const GR3_PASS = 50; // % of the premium
+const GR3_WARN = 100;
+const GR4_PASS = 5; // % of the exact change
+const GR4_WARN = 10;
+const GR4_TINY = 0.01; // $ a share: a gap this small passes, however small the exact change
 const MARKET_KEYS = ["stock", "strike", "days", "iv", "rate"];
 // Each card's chart: the market change it plots and its range
 const CHART_X = { delta: ["dS", -10, 10], gamma: ["dS", -10, 10], theta: ["dt", 0, 30], vega: ["dIV", -10, 10], rho: ["dr", -2, 2] };
@@ -416,11 +1082,18 @@ function contribution(greek, s) {
   throw new Error("unknown greek " + greek);
 }
 
+// Inputs no option can have (a Greek out of its possible range, time running backwards, IV at or below 0 after the
+// what-if). The estimate would be meaningless, so every result is NaN and the page shows "—" next to the warning.
+function impossible(s) {
+  return Math.abs(s.delta) > 1 || s.gamma < 0 || s.vega < 0 || s.dt < 0 || (s.mode === "market" && !(s.iv + s.dIV > 0));
+}
+
 function compute(s) {
   const parts = {};
   let total = 0;
+  const bad = impossible(s);
   for (const g of GREEKS) {
-    parts[g] = contribution(g, s);
+    parts[g] = bad ? NaN : contribution(g, s);
     total += parts[g];
   }
   const pl = {};
@@ -441,7 +1114,7 @@ function gr1(s) {
   const move = expectedMove(s);
   const market = s.mode === "market";
   const theta = market ? s.theta + ((s.rate / 100) * (s.stock * s.delta - s.premium)) / DAYS_PER_YEAR : s.theta;
-  if (!(s.gamma > 0) || !(theta < 0) || !(move > 0)) return { verdict: "—", breakEven: NaN, move, ratio: NaN, shown: NaN, carry: false, theta };
+  if (impossible(s) || !(s.gamma > 0) || !(theta < 0) || !(move > 0)) return { verdict: "—", breakEven: NaN, move, ratio: NaN, shown: NaN, carry: false, theta };
   const breakEven = Math.sqrt((2 * Math.abs(theta)) / s.gamma);
   const ratio = s.side < 0 ? breakEven / move : move / breakEven; // a buyer needs the bigger moves
   const shown = Math.round(ratio * 100) / 100; // shown and graded: the same 2-decimal number
@@ -456,7 +1129,7 @@ function gr2(s) {
   const move = expectedMove(s);
   const dir = s.kind === "put" ? -1 : 1;
   const none = { verdict: "—", move, dir, after: NaN, shown: NaN };
-  if (s.side > 0 || !(move > 0) || !Number.isFinite(s.delta)) return none;
+  if (s.side > 0 || impossible(s) || !(move > 0) || !Number.isFinite(s.delta)) return none;
   let after;
   if (s.mode === "market") {
     const g = BS.greeks({ stock: s.stock + dir * move, strike: s.strike, days: s.days, sigma: s.iv / 100, rate: s.rate / 100, kind: s.kind });
@@ -470,6 +1143,46 @@ function gr2(s) {
   return { verdict, move, dir, after, shown };
 }
 
+// Market mode only: the option's exact price after the what-if (Black-Scholes at the moved stock, the days left,
+// the new IV and rate; at or past expiry, its intrinsic value), and its change from the premium, per share.
+function exact(s) {
+  if (s.mode !== "market" || !Number.isFinite(s.premium) || impossible(s)) return { value: NaN, change: NaN };
+  const S = s.stock + s.dS, days = s.days - s.dt;
+  let value;
+  if (days <= 0) value = S > 0 ? Math.max(0, s.kind === "put" ? s.strike - S : S - s.strike) : NaN;
+  else {
+    const g = BS.greeks({ stock: S, strike: s.strike, days, sigma: (s.iv + s.dIV) / 100, rate: (s.rate + s.dr) / 100, kind: s.kind });
+    value = g ? g.price : NaN;
+  }
+  return { value, change: value - s.premium, pl: s.side * (value - s.premium) * 100 };
+}
+
+// GR3: what a 5-point IV move against you costs, as a share of the premium (5 × vega ÷ premium).
+// Against the seller IV rises; against the buyer it falls. Market mode only (it needs the premium).
+function gr3(s) {
+  const none = { verdict: "—", loss: NaN, ratio: NaN, shown: NaN, dir: s.side < 0 ? 1 : -1 };
+  if (s.mode !== "market" || !(s.premium > 0) || !Number.isFinite(s.vega) || impossible(s)) return none;
+  const loss = GR3_JUMP * Math.abs(s.vega);
+  const ratio = (loss / s.premium) * 100;
+  const shown = Math.round(ratio * 10) / 10; // graded as shown
+  const verdict = shown <= GR3_PASS ? "PASS" : shown <= GR3_WARN ? "WARN" : "FAIL";
+  return { ...none, verdict, loss, ratio, shown };
+}
+
+// GR4: how far the Greeks' estimate is from the exact reprice, as a share of the exact change.
+// Market mode only. A gap under $0.01 a share passes, so a near-zero exact change can't blow the ratio up.
+function gr4(s) {
+  const x = exact(s);
+  const est = compute(s).total;
+  const none = { verdict: "—", estimate: est, exact: x.change, gap: NaN, ratio: NaN, shown: NaN };
+  if (!Number.isFinite(x.change) || !Number.isFinite(est)) return none;
+  const gap = Math.abs(est - x.change);
+  const ratio = x.change !== 0 ? (gap / Math.abs(x.change)) * 100 : gap === 0 ? 0 : Infinity;
+  const shown = Math.round(ratio * 10) / 10;
+  const verdict = gap < GR4_TINY || shown <= GR4_PASS ? "PASS" : shown <= GR4_WARN ? "WARN" : "FAIL";
+  return { ...none, verdict, gap, ratio, shown };
+}
+
 // Inputs that a single vanilla option can't have. They are still used, but flagged.
 function warnings(s) {
   const w = [];
@@ -479,15 +1192,34 @@ function warnings(s) {
   if (s.gamma < 0) w.push("Gamma can't be negative for an option you hold long; enter the long option's Greeks.");
   if (s.vega < 0) w.push("Vega can't be negative for an option you hold long; enter the long option's Greeks.");
   if (s.dt < 0) w.push("Days passed can't be negative.");
-  if (!(s.stock > 0)) w.push("GR1 needs a stock price above 0.");
+  const market = s.mode === "market";
+  // Market mode prices the option from these, so each one that is out names itself
+  if (!(s.stock > 0)) w.push(market ? `Stock price ${plain(s.stock, 4)}: must be above 0.` : "GR1 needs a stock price above 0.");
   if (!(s.vol > 0)) w.push("GR1 needs an expected volatility above 0.");
-  if (s.mode === "market") {
-    if (!(s.strike > 0 && s.days > 0 && s.iv > 0)) w.push("Market mode needs a strike, days to expiry and IV above 0.");
-    else if (s.dt > s.days) w.push("Days passed goes past expiration; the shortcut doesn't apply there.");
+  if (market) {
+    if (!(s.strike > 0)) w.push(`Strike ${plain(s.strike, 4)}: must be above 0.`);
+    if (!(s.days > 0)) w.push(`Days to expiry ${plain(s.days, 4)}: must be above 0.`);
+    if (!(s.iv > 0)) w.push(`IV ${plain(s.iv, 4)}%: must be above 0.`);
+    else if (!(s.iv + s.dIV > 0)) w.push(`IV ${plain(s.iv, 4)}% with a change of ${plain(s.dIV, 4)} pts leaves no volatility: the IV after the change must stay above 0.`);
+    if (s.strike > 0 && s.days > 0 && s.dt > s.days) w.push("Days passed goes past expiration; the shortcut doesn't apply there.");
   } else if (s.kind === "call" && s.theta > 0) {
     w.push("A call without dividends has a negative theta: check the sign.");
   }
   return w;
+}
+
+// The inputs a warning already names: no "past the slider" note for them (one message per problem). Both views.
+function warnedKeys(s) {
+  const keys = new Set();
+  if (Math.abs(s.delta) > 1) keys.add("delta");
+  if (s.gamma < 0) keys.add("gamma");
+  if (s.vega < 0) keys.add("vega");
+  if (s.dt < 0) keys.add("dt");
+  if (s.mode === "market") {
+    for (const k of ["stock", "strike", "days", "iv"]) if (!(s[k] > 0)) keys.add(k);
+    if (s.iv > 0 && !(s.iv + s.dIV > 0)) keys.add("dIV");
+  }
+  return keys;
 }
 
 // ---------------------------------------------------------------- formatting
@@ -538,14 +1270,73 @@ function writeInputs(except) {
     const v = state[key];
     el.value = computed ? (Number.isFinite(v) ? String(Number(v.toFixed(4))) : "") : String(v);
   }
-  $(market ? "mode-market" : "mode-greeks").checked = true;
-  $(state.side < 0 ? "side-short" : "side-long").checked = true;
-  $(state.kind === "put" ? "kind-put" : "kind-call").checked = true;
+  for (const el of document.querySelectorAll('input[type="range"]')) {
+    const lo = Number(el.min), hi = Number(el.max);
+    el.style.setProperty("--p", (Math.min(1, Math.max(0, (Number(el.value) - lo) / (hi - lo))) * 100).toFixed(1) + "%");
+  }
+  $("edit-greeks").checked = !market;
+  $(positionId(state.side, state.kind)).checked = true;
+}
+
+const positionId = (side, kind) => `pos-${side < 0 ? "short" : "long"}-${kind === "put" ? "put" : "call"}`;
+
+// The sentence under the P/L, in either view. No estimate when an input is impossible (the warnings name it).
+function summaryText(s, r) {
+  if (!Number.isFinite(r.total)) return "No estimate: fix the inputs the warning above names.";
+  const kind = s.kind === "put" ? "put" : "call";
+  const who = s.side < 0 ? `You sold the ${kind}` : `You bought the ${kind}`;
+  const rounded = Math.round(r.plTotal * 100) / 100;
+  const how = rounded > 0 ? `you gain about ${money(rounded)}` : rounded < 0 ? `you lose about ${money(-rounded)}` : "you break even";
+  return `${who}: its price changes by about ${signedMoney(r.total, 4)} a share, so ${how} per contract. ` +
+    "This is the shortcut estimate; it drifts on big moves, close to expiration and past it.";
+}
+
+// The GR3 and GR4 boxes, in either view: $ looks up an element by id in that view, s is its state.
+const verdictBadge = (el, verdict) => { el.textContent = verdict; el.className = "verdict " + (verdict === "—" ? "NONE" : verdict); };
+function fillGr3Gr4($, s) {
+  const pct = (v) => (Number.isFinite(v) ? v.toFixed(1) + "%" : "—");
+  const g3 = gr3(s), g4 = gr4(s);
+  verdictBadge($("gr3-verdict"), g3.verdict);
+  verdictBadge($("gr4-verdict"), g4.verdict);
+  $("gr3-intro").textContent = s.side < 0
+    ? "You sold the option: if IV rises 5 points, the option gets dearer and you lose about 5 × vega."
+    : "You bought the option: if IV falls 5 points, the option gets cheaper and you lose about 5 × vega.";
+  $("gr3-vega").textContent = num(s.vega, 4);
+  $("gr3-loss").textContent = money(g3.loss, 4);
+  $("gr3-premium").textContent = money(s.premium, 4);
+  $("gr3-ratio").textContent = pct(g3.shown);
+  $("gr3-meaning").textContent = {
+    "—": "Needs Market mode: the premium comes from Black-Scholes.",
+    PASS: "A 5-point IV move against you costs at most half the premium.",
+    WARN: "A 5-point IV move against you costs more than half the premium.",
+    FAIL: "A 5-point IV move against you costs more than the whole premium.",
+  }[g3.verdict];
+  $("gr4-estimate").textContent = signedMoney(g4.estimate, 4);
+  $("gr4-exact").textContent = Number.isFinite(g4.exact) ? signedMoney(g4.exact, 4) : "—";
+  $("gr4-gap").textContent = money(g4.gap, 4);
+  $("gr4-ratio").textContent = Number.isFinite(g4.shown) ? (g4.shown === Infinity ? "—" : pct(g4.shown)) : "—";
+  $("gr4-meaning").textContent = {
+    "—": "Needs Market mode: the exact reprice uses Black-Scholes.",
+    PASS: "For this what-if the Greeks' shortcut is within 5% of the exact price change (or under a cent a share).",
+    WARN: "For this what-if the Greeks' shortcut is 5% to 10% off the exact price change.",
+    FAIL: "For this what-if the Greeks' shortcut is more than 10% off: read the exact reprice instead.",
+  }[g4.verdict];
+}
+
+// ---------------------------------------------------------------- focus panel: one Greek or check at a time
+
+let selected = "delta";
+
+function select(sel) {
+  selected = sel;
+  for (const el of document.querySelectorAll(".pane")) el.classList.toggle("on", el.dataset.sel === sel);
+  for (const el of document.querySelectorAll(".part[data-sel], .tabs [data-sel], .chk[data-sel]"))
+    el.setAttribute("aria-selected", String(el.dataset.sel === sel));
 }
 
 // Market mode: the Greek's own value across stock prices (±30%), so you see why it moves
 function renderMarketChart(greek) {
-  const W = 200, H = 90, L = 30, R = 6, T = 6, B = 22;
+  const W = 400, H = 150, L = 48, R = 10, T = 10, B = 34;
   const S = state.stock, lo = 0.7 * S, hi = 1.3 * S;
   const at = (x) => {
     const g = BS.greeks({ stock: x, strike: state.strike, days: state.days, sigma: state.iv / 100, rate: state.rate / 100, kind: state.kind });
@@ -571,18 +1362,19 @@ function renderMarketChart(greek) {
     `<line class="axis" x1="${L}" x2="${L}" y1="${T}" y2="${H - B}"/>` +
     `<line class="axis" x1="${px(state.strike)}" x2="${px(state.strike)}" y1="${T}" y2="${H - B}" stroke-dasharray="2 2"/>` +
     `<path class="curve" d="${path}"/>` +
-    `<circle class="dot" cx="${px(S).toFixed(1)}" cy="${py(at(S)).toFixed(1)}" r="3.5"/>` +
-    `<text x="${L - 2}" y="${T + 6}" text-anchor="end">${short(yMax)}</text>` +
+    `<circle class="dot" cx="${px(S).toFixed(1)}" cy="${py(at(S)).toFixed(1)}" r="5"/>` +
+    `<text x="${L - 2}" y="${T + 8}" text-anchor="end">${short(yMax)}</text>` +
     `<text x="${L - 2}" y="${H - B}" text-anchor="end">${short(yMin)}</text>` +
-    `<text x="${L + 1}" y="${H - B + 9}">${money(lo, 0)}</text>` +
-    `<text x="${W - R}" y="${H - B + 9}" text-anchor="end">${money(hi, 0)}</text>` +
+    `<text x="${L + 1}" y="${H - B + 14}">${money(lo, 0)}</text>` +
+    `<text x="${W - R}" y="${H - B + 14}" text-anchor="end">${money(hi, 0)}</text>` +
     `<text x="${(L + W - R) / 2}" y="${H - 2}" text-anchor="middle">stock price → ${name} of the long ${state.kind === "put" ? "put" : "call"}</text>`;
 }
 
 function renderChart(greek) {
   if (state.mode === "market") return renderMarketChart(greek);
+  if (impossible(state)) { $("chart-" + greek).innerHTML = ""; return; } // no curve from impossible Greeks
   const [key, lo, hi] = CHART_X[greek];
-  const W = 200, H = 90, L = 30, R = 6, T = 6, B = 22;
+  const W = 400, H = 150, L = 48, R = 10, T = 10, B = 34;
   const points = [];
   for (let i = 0; i <= 40; i++) {
     const x = lo + ((hi - lo) * i) / 40;
@@ -599,7 +1391,7 @@ function renderChart(greek) {
   let marker;
   if (inside) {
     const cy = state.side * 100 * contribution(greek, state);
-    marker = `<circle class="dot" cx="${px(value).toFixed(1)}" cy="${py(cy).toFixed(1)}" r="3.5"/>`;
+    marker = `<circle class="dot" cx="${px(value).toFixed(1)}" cy="${py(cy).toFixed(1)}" r="5"/>`;
   } else {
     // The current value is off the chart: an arrow at the edge instead of a dot pinned to the wrong place
     const right = value > hi;
@@ -615,24 +1407,16 @@ function renderChart(greek) {
     `<line class="axis" x1="${L}" x2="${L}" y1="${T}" y2="${H - B}"/>` +
     `<path class="curve" d="${path}"/>` +
     marker +
-    `<text x="${L - 2}" y="${T + 6}" text-anchor="end">${money(yMax, 0)}</text>` +
+    `<text x="${L - 2}" y="${T + 8}" text-anchor="end">${money(yMax, 0)}</text>` +
     `<text x="${L - 2}" y="${H - B}" text-anchor="end">${money(yMin, 0)}</text>` +
-    `<text x="${L + 1}" y="${H - B + 9}">${num(lo, 0)}</text>` +
-    `<text x="${W - R}" y="${H - B + 9}" text-anchor="middle">${num(hi, 0)}</text>` +
+    `<text x="${L + 1}" y="${H - B + 14}">${num(lo, 0)}</text>` +
+    `<text x="${W - R}" y="${H - B + 14}" text-anchor="middle">${num(hi, 0)}</text>` +
     `<text x="${(L + W - R) / 2}" y="${H - 2}" text-anchor="middle">${label} → your P/L per contract</text>`;
 }
 
 // A value typed past a slider's ends is used as typed; say so, since the slider can't show it
 // A field whose value a warning already calls impossible gets no range note: one message per problem.
 // (A sign warning is a different problem, so it doesn't hide a range note.)
-function warnedKeys(s) {
-  const keys = new Set();
-  if (Math.abs(s.delta) > 1) keys.add("delta");
-  if (s.gamma < 0) keys.add("gamma");
-  if (s.vega < 0) keys.add("vega");
-  if (s.dt < 0) keys.add("dt");
-  return keys;
-}
 
 function rangeNotes() {
   const notes = [];
@@ -653,8 +1437,10 @@ function rangeNotes() {
 function render() {
   const market = state.mode === "market";
   document.body.dataset.mode = state.mode;
-  $("premium").textContent = Number.isFinite(state.premium)
-    ? `${money(state.premium, 4)} (${money(state.premium * 100)} a contract)` : "—";
+  $("res").classList.toggle("editing", !market);
+  $("premium-label").textContent = state.side < 0 ? "Premium you collect" : "Premium you pay";
+  $("premium").innerHTML = Number.isFinite(state.premium)
+    ? `${money(state.premium * 100)} <small>· ${money(state.premium, 4)} a share</small>` : "—";
   const r = compute(state);
   const changes = {
     delta: "Stock " + trim(state.dS, 2, 2).replace(/^([+−]?)/, "$1$"),
@@ -663,23 +1449,35 @@ function render() {
     vega: "IV " + trim(state.dIV, 1, 3) + " pts",
     rho: "Rate " + trim(state.dr, 2, 3) + " pts",
   };
+  const biggest = Math.max(1, ...GREEKS.map((g) => Math.abs(r.pl[g])).filter(Number.isFinite));
   for (const g of GREEKS) {
     $("v-" + g).textContent = num(state[g], 4);
     $("ch-" + g).textContent = changes[g];
     $("p-" + g).textContent = signedMoney(r.parts[g], 4);
     $("pl-" + g).textContent = signedMoney(r.pl[g]);
+    $("f-" + g).textContent = num(state[g], 4);
+    $("tab-" + g).textContent = num(state[g], Math.abs(state[g]) >= 1 ? 2 : 3);
+    $("yours-" + g).textContent = Number.isFinite(r.pl[g])
+      ? `${changes[g]} → option ${signedMoney(r.parts[g], 4)} a share → you ${signedMoney(r.pl[g])} a contract.` : "";
+    // P/L bar from the middle: right for a gain, left for a loss, in the Greek's own color
+    const w = Number.isFinite(r.pl[g]) ? (Math.abs(r.pl[g]) / biggest) * 50 : 0;
+    const bar = document.querySelector(`.part[data-greek="${g}"] .bar i`);
+    bar.style.width = w + "%";
+    bar.style.left = (r.pl[g] >= 0 ? 50 : 50 - w) + "%";
     renderChart(g);
   }
+  const moved = [
+    state.dS ? "stock " + trim(state.dS, 2, 2).replace(/^([+−]?)/, "$1$") : "stock flat",
+    days(state.dt) + (plain(state.dt, 4).replace("≈ ", "") === "1" ? " passes" : " pass"),
+    state.dIV ? "IV " + trim(state.dIV, 1, 3) + " pts" : null,
+    state.dr ? "rates " + trim(state.dr, 2, 3) + " pts" : null,
+  ].filter(Boolean);
+  $("hero-cap").textContent = `Your P/L per contract if ${moved.join(", ")}`;
   $("p-total").textContent = signedMoney(r.total, 4);
   $("pl-total").textContent = signedMoney(r.plTotal);
 
   const kind = state.kind === "put" ? "put" : "call";
-  const who = state.side < 0 ? `You sold the ${kind}` : `You bought the ${kind}`;
-  const rounded = Math.round(r.plTotal * 100) / 100;
-  const how = rounded > 0 ? `you gain about ${money(rounded)}` : rounded < 0 ? `you lose about ${money(-rounded)}` : "you break even";
-  $("summary").textContent =
-    `${who}: its price changes by about ${signedMoney(r.total, 4)} a share, so ${how} per contract. ` +
-    "This is the shortcut estimate; it drifts on big moves, close to expiration and past it.";
+  $("summary").textContent = summaryText(state, r);
 
   // The sign tables mark your row (long or short, call or put)
   const row = (state.side < 0 ? "short-" : "long-") + kind;
@@ -740,12 +1538,145 @@ function render() {
   $("gr2-after-label").textContent = `Delta after the stock ${g2.dir < 0 ? "drops" : "rises"} ${money(g2.move)}` +
     (market ? " (Black-Scholes)" : " (Δ + Γ·move)");
   $("gr2-after").textContent = Number.isFinite(g2.after) ? num(g2.after, 2) : "—";
+  // The checks strip under the P/L, the plain-language labels and the links from the Greek panes
+  const badge = (el, verdict) => { el.textContent = verdict; el.className = "verdict " + (verdict === "—" ? "NONE" : verdict); };
+  $("chk-gr1").textContent = Number.isFinite(g.shown) ? g.shown.toFixed(2) + "x" : "—";
+  badge($("chk-gr1-v"), g.verdict);
+  $("chk-gr2").textContent = Number.isFinite(g2.after) ? num(g2.after, 2) : "—";
+  badge($("chk-gr2-v"), g2.verdict);
+  $("tab-gr1").textContent = g.verdict;
+  $("tab-gr2").textContent = g2.verdict;
+  $("gr1-label").textContent = { PASS: seller ? "Theta wins" : "Gamma wins", WARN: "Close call", FAIL: seller ? "Gamma wins" : "Theta wins", "—": "" }[g.verdict];
+  $("gr2-label").textContent = !seller ? "A seller's check" : { PASS: "The strike has room", WARN: "Getting close", FAIL: "Near the money", "—": "" }[g2.verdict];
+  const link = (sel, name, value, verdict) =>
+    `<button type="button" class="linkbtn" data-sel="${sel}">${name}: ${value} <span class="verdict ${verdict === "—" ? "NONE" : verdict}">${verdict}</span></button>`;
+  const gr1Link = link("gr1", "GR1 Theta vs gamma", $("chk-gr1").textContent, g.verdict);
+  $("link-theta").innerHTML = gr1Link;
+  $("link-gamma").innerHTML = gr1Link;
+  $("link-delta").innerHTML = link("gr2", "GR2 Delta after a move", $("chk-gr2").textContent, g2.verdict);
+
+  // Exact reprice (Market mode) and GR3, GR4
+  const x = exact(state);
+  $("exact").textContent = Number.isFinite(x.pl)
+    ? `Exact reprice (Black-Scholes): ${signedMoney(x.pl)} · option ${signedMoney(x.change, 4)} a share` : "";
+  const pct = (v) => (Number.isFinite(v) ? v.toFixed(1) + "%" : "—");
+  const g3 = gr3(state), g4 = gr4(state);
+  $("chk-gr3").textContent = pct(g3.shown);
+  badge($("chk-gr3-v"), g3.verdict);
+  $("chk-gr4").textContent = pct(g4.shown);
+  badge($("chk-gr4-v"), g4.verdict);
+  fillGr3Gr4($, state);
+  $("tab-gr3").textContent = g3.verdict;
+  $("tab-gr4").textContent = g4.verdict;
+  $("link-vega").innerHTML = link("gr3", "GR3 5-point IV move", $("chk-gr3").textContent, g3.verdict);
+  $("gr3-label").textContent = { PASS: "IV can move", WARN: "IV matters", FAIL: "IV dominates", "—": market ? "" : "Needs Market mode" }[g3.verdict];
+  // The poster's checks table: one row per check
+  const rows = [
+    ["GR1 Theta vs gamma", seller ? `break-even ${money(g.breakEven)} ÷ expected move ${money(g.move)} (volatility ${state.vol}%)` : `expected move ${money(g.move)} ÷ break-even ${money(g.breakEven)} (volatility ${state.vol}%)`, $("chk-gr1").textContent, g.verdict, "≥ 1.00x · ≥ 0.75x"],
+    ["GR2 Delta after a move", seller ? `delta ${num(state.delta, 2)} → ${$("chk-gr2").textContent} after the stock ${g2.dir < 0 ? "drops" : "rises"} ${money(g2.move)}` : "a seller's check", $("chk-gr2").textContent, g2.verdict, "≤ 0.30 · ≤ 0.40"],
+    ["GR3 5-point IV move", market ? `5 × vega ${money(g3.loss, 3)} ÷ premium ${money(state.premium, 3)}` : "needs Market mode", pct(g3.shown), g3.verdict, "≤ 50% · ≤ 100%"],
+    ["GR4 Estimate vs exact", market ? `Greeks ${signedMoney(g4.estimate, 4)} vs exact ${signedMoney(g4.exact, 4)} a share` : "needs Market mode", pct(g4.shown), g4.verdict, "≤ 5% · ≤ 10%"],
+  ];
+  const body = $("checks-rows");
+  body.innerHTML = "";
+  for (const [name, from, value, verdict, limits] of rows) {
+    const tr = body.insertRow();
+    for (const t of [name, from, value]) tr.insertCell().textContent = t;
+    const b = document.createElement("span");
+    badge(b, verdict);
+    tr.insertCell().appendChild(b);
+    tr.insertCell().textContent = limits;
+  }
+  $("checks-note").textContent = g.carry ? caveat.textContent : "";
+
+  $("gr4-label").textContent = { PASS: "Shortcut holds", WARN: "Shortcut drifts", FAIL: "Use the exact price", "—": market ? "" : "Needs Market mode" }[g4.verdict];
+  select(selected);
+  renderPayoff();
+
   $("gr2-meaning").textContent = {
     "—": seller ? "Needs a delta, a stock price and an expected volatility." : "",
     PASS: "After a typical day against you, delta stays at 0.30 or less: the strike has room.",
     WARN: "After a typical day against you, delta passes 0.30: the strike is getting close.",
     FAIL: "After a typical day against you, delta tops 0.40: near the money, assignment risk is real.",
   }[g2.verdict];
+}
+
+// Your P/L per contract across stock prices. Market mode: Black-Scholes after the what-if (days, IV and rate
+// changes applied) and at expiry, both against the premium. Greeks mode: the Greeks' estimate.
+function renderPayoff() {
+  const market = state.mode === "market";
+  const S0 = state.stock, K = market ? state.strike : S0;
+  const W = 400, H = 130, L = 46, R = 12, T = 8, B = 20, N = 80;
+  const lo = Math.min(K, S0) * 0.85, hi = Math.max(K, S0) * 1.15;
+  const svg = $("payoff");
+  if (impossible(state)) { svg.innerHTML = ""; return; }
+  const value = (S, days) => {
+    if (days <= 0) return Math.max(0, state.kind === "put" ? state.strike - S : S - state.strike);
+    const g = BS.greeks({ stock: S, strike: state.strike, days, sigma: (state.iv + state.dIV) / 100, rate: (state.rate + state.dr) / 100, kind: state.kind });
+    return g ? g.price : NaN;
+  };
+  const exact = (S, days) => state.side * (value(S, days) - state.premium) * 100;
+  const estimate = (S) => {
+    const dS = S - S0;
+    return state.side * 100 * (state.delta * dS + 0.5 * state.gamma * dS * dS + state.theta * state.dt + state.vega * state.dIV + state.rho * state.dr);
+  };
+  const after = market ? (S) => exact(S, state.days - state.dt) : estimate;
+  const xs = [], a = [], e = [];
+  for (let i = 0; i <= N; i++) {
+    const S = lo + ((hi - lo) * i) / N;
+    xs.push(S);
+    a.push(after(S));
+    if (market) e.push(exact(S, 0));
+  }
+  const all = a.concat(e);
+  $("payoff-legend").innerHTML = market
+    ? '<i class="lg1"></i>after the what-if <i class="lg2"></i>at expiry' : '<i class="lg1"></i>Greeks estimate';
+  if (!(S0 > 0) || !all.length || !all.every(Number.isFinite)) { svg.innerHTML = ""; return; }
+  let yMin = Math.min(...all, 0), yMax = Math.max(...all, 0);
+  const pad = (yMax - yMin) * 0.08 || 1;
+  yMin -= pad; yMax += pad;
+  const px = (x) => L + ((x - lo) / (hi - lo)) * (W - L - R), py = (y) => T + ((yMax - y) / (yMax - yMin)) * (H - T - B), z = py(0);
+  const path = (ys) => xs.map((x, i) => (i ? "L" : "M") + px(x).toFixed(1) + " " + py(ys[i]).toFixed(1)).join(" ");
+  const whole = (y) => signedMoney(Math.round(y), 0);
+  let s = `<line class="axis" x1="${L}" x2="${W - R}" y1="${z}" y2="${z}"/><text x="${L - 6}" y="${z + 3.5}" text-anchor="end">$0</text>`;
+  if (z - py(yMax - pad) > 14) s += `<text x="${L - 6}" y="${py(yMax - pad) + 3.5}" text-anchor="end">${whole(yMax - pad)}</text>`;
+  if (py(yMin + pad) - z > 14) s += `<text x="${L - 6}" y="${py(yMin + pad) + 3.5}" text-anchor="end">${whole(yMin + pad)}</text>`;
+  if (market) s += `<line class="ref" x1="${px(K)}" x2="${px(K)}" y1="${T}" y2="${H - B}"/><text x="${px(K)}" y="${H - 5}" text-anchor="middle">strike $${+K.toFixed(2)}</text>`;
+  s += `<text x="${L}" y="${H - 5}">$${Math.round(lo)}</text><text x="${W - R}" y="${H - 5}" text-anchor="end">$${Math.round(hi)}</text>`;
+  if (market) s += `<path class="exp" d="${path(e)}"/>`;
+  s += `<path class="curve" d="${path(a)}"/>`;
+  const S2 = S0 + state.dS, y2 = after(S2);
+  if (S2 >= lo && S2 <= hi && Number.isFinite(y2)) {
+    const cx = px(S2), cy = py(y2);
+    s += `<circle class="dot" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5"/><text class="t" x="${Math.min(Math.max(cx, L + 34), W - R - 34).toFixed(1)}" y="${(cy > T + 20 ? cy - 10 : cy + 18).toFixed(1)}" text-anchor="middle">${whole(y2)} at $${+S2.toFixed(2)}</text>`;
+  }
+  svg.innerHTML = s;
+}
+
+// The poster view is the v1.1 page (poster/app.js), mounted once in a shadow root so its CSS and ids stay apart.
+// Switching copies every input (position, market, Greeks, what-if) to the other view, so both show the same option.
+let poster = null;
+function mountPoster() {
+  const host = $("poster");
+  const root = host.attachShadow({ mode: "open" });
+  root.appendChild($("poster-template").content.cloneNode(true));
+  const view = posterView(root, root.getElementById("poster-page"));
+  for (const el of root.querySelectorAll('input[name="view"]')) el.addEventListener("change", () => setView(el.value));
+  return { ...view, root };
+}
+
+function setView(view) {
+  // A keyboard user on the switch keeps the focus on it, now in the other view, so the arrow keys keep working
+  const onSwitch = document.activeElement?.name === "view" || poster?.root.activeElement?.name === "view";
+  if (!poster) poster = mountPoster();
+  const [from, to, refresh] = view === "poster" ? [state, poster.state, poster.update] : [poster.state, state, update];
+  for (const key of Object.keys(SAMPLE)) to[key] = from[key];
+  refresh(null);
+  document.documentElement.dataset.view = view;
+  $("view-" + view).checked = true;
+  poster.root.getElementById("pview-" + view).checked = true;
+  window.scrollTo(0, 0);
+  if (onSwitch) (view === "poster" ? poster.root.getElementById("pview-poster") : $("view-friendly")).focus();
 }
 
 // Recompute, refill the boxes (except the one being typed in) and draw
@@ -792,15 +1723,26 @@ function init() {
     // Leaving a blank or unreadable box puts the value in use back into it
     el.addEventListener("change", () => { if (!Number.isFinite(parseFloat(el.value))) el.value = String(state[el.dataset.key]); });
   }
-  for (const el of document.querySelectorAll('input[name="side"]')) {
-    el.addEventListener("change", () => { state.side = Number(el.value); render(); });
+  for (const el of document.querySelectorAll('input[name="position"]')) {
+    el.addEventListener("change", () => { state.side = Number(el.dataset.side); state.kind = el.dataset.kind; update(null); });
   }
-  for (const el of document.querySelectorAll('input[name="kind"]')) {
-    el.addEventListener("change", () => { state.kind = el.value; update(null); });
-  }
-  for (const el of document.querySelectorAll('input[name="mode"]')) {
-    el.addEventListener("change", () => setMode(el.value));
-  }
+  $("edit-greeks").addEventListener("change", (e) => setMode(e.target.checked ? "greeks" : "market"));
+  // Picking a Greek or a check: breakdown rows, tabs, the checks strip and the links in the panes
+  document.addEventListener("click", (e) => {
+    const pick = e.target.closest("button[data-sel]");
+    if (pick) select(pick.dataset.sel);
+    const open = e.target.closest(".disclose");
+    if (open) open.setAttribute("aria-expanded", String(open.getAttribute("aria-expanded") !== "true"));
+  });
+  // Friendly or poster view for this visit; nothing is stored
+  for (const el of document.querySelectorAll('input[name="view"]')) el.addEventListener("change", () => setView(el.value));
+  $("view-friendly").checked = true; // every visit starts Friendly, even where the browser restores form state (Firefox)
+  // Light or dark for this visit; starts from the system setting, nothing is stored
+  $("theme").addEventListener("click", () => {
+    const root = document.documentElement;
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+  });
   $("reset").addEventListener("click", reset);
   document.addEventListener("mouseover", (e) => highlightFrom(e.target));
   document.addEventListener("focusin", (e) => highlightFrom(e.target));
@@ -825,9 +1767,22 @@ function initDemo() {
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 function setField(key, value) {
-  if (key === "side" || key === "kind" || key === "mode") {
-    const el = $(key === "side" ? (value < 0 ? "side-short" : "side-long") : key === "mode" ? "mode-" + value : value === "put" ? "kind-put" : "kind-call");
+  if (key === "side" || key === "kind") {
+    const el = $(key === "side" ? positionId(value, state.kind) : positionId(state.side, value));
     el.checked = true;
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+    return;
+  }
+  if (key === "view") {
+    const el = $("view-" + value);
+    if (!el) throw new Error(`demo: unknown view "${value}"`);
+    el.checked = true;
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+    return;
+  }
+  if (key === "mode") {
+    const el = $("edit-greeks");
+    el.checked = value === "greeks";
     el.dispatchEvent(new Event("change", { bubbles: true }));
     return;
   }
@@ -873,7 +1828,7 @@ async function scrollPage(target, ms) {
   }
 }
 
-// Steps: {caption}, {reset}, {set: {key, value}}, {sweep: {key, from, to, ms}}, {scroll: {to, ms}}, {pause: ms}
+// Steps: {caption}, {reset}, {set: {key, value}}, {sweep: {key, from, to, ms}}, {select: "gamma"}, {scroll: {to, ms}}, {pause: ms}
 async function play(scenario) {
   if (!scenario || !Array.isArray(scenario.steps)) throw new Error("demo: play() needs a scenario with a steps array");
   const caption = $("demo-caption");
@@ -884,6 +1839,7 @@ async function play(scenario) {
     }
     if ("reset" in step) reset();
     if ("set" in step) setField(step.set.key, step.set.value);
+    if ("select" in step) select(step.select);
     if ("sweep" in step) await sweep(step.sweep.key, step.sweep.from, step.sweep.to, step.sweep.ms);
     if ("scroll" in step) await scrollPage(step.scroll.to, step.scroll.ms);
     if ("pause" in step) await sleep(step.pause);
@@ -891,8 +1847,300 @@ async function play(scenario) {
   caption.hidden = true;
 }
 
-window.greeks = { compute, gr1, gr2, warnings, state, BS };
+window.greeks = { compute, impossible, exact, gr1, gr2, gr3, gr4, warnings, state, BS };
 document.addEventListener("DOMContentLoaded", init);
+
+// Poster view: the v1.1 page, unchanged but for GR3 and GR4, running in its own shadow root.
+// build.py places this after app.js, so the math and formatting (compute, gr1, gr2, money, ...) are app.js's.
+// Copied from v1.1 with document.* pointed at the shadow root and document.body at the page wrapper.
+// app.js calls posterView(root, page) once; it returns the poster's state and update(), so the switch can sync them.
+function posterView(root, page) {
+  const state = Object.assign({ premium: NaN }, SAMPLE);
+
+  // Market mode: Black-Scholes fills the Greeks (full precision) and the premium
+  function syncMarket() {
+    if (state.mode !== "market") return;
+    const g = BS.greeks({ stock: state.stock, strike: state.strike, days: state.days, sigma: state.iv / 100, rate: state.rate / 100, kind: state.kind });
+    for (const k of GREEKS) state[k] = g ? g[k] : NaN;
+    state.premium = g ? g.price : NaN;
+  }
+  const $ = (id) => root.getElementById(id);
+  const inputsFor = (key) => root.querySelectorAll(`input[data-key="${key}"]`);
+
+  function writeInputs(except) {
+    const market = state.mode === "market";
+    for (const el of root.querySelectorAll("input[data-key]")) {
+      const key = el.dataset.key;
+      const computed = market && GREEKS.includes(key);
+      if (el.type === "number") el.readOnly = computed;
+      if (el === except) continue;
+      const v = state[key];
+      el.value = computed ? (Number.isFinite(v) ? String(Number(v.toFixed(4))) : "") : String(v);
+    }
+    $(market ? "mode-market" : "mode-greeks").checked = true;
+    $(state.side < 0 ? "side-short" : "side-long").checked = true;
+    $(state.kind === "put" ? "kind-put" : "kind-call").checked = true;
+  }
+
+  // Market mode: the Greek's own value across stock prices (±30%), so you see why it moves
+  function renderMarketChart(greek) {
+    const W = 200, H = 90, L = 30, R = 6, T = 6, B = 22;
+    const S = state.stock, lo = 0.7 * S, hi = 1.3 * S;
+    const at = (x) => {
+      const g = BS.greeks({ stock: x, strike: state.strike, days: state.days, sigma: state.iv / 100, rate: state.rate / 100, kind: state.kind });
+      return g ? g[greek] : NaN;
+    };
+    const points = [];
+    for (let i = 0; i <= 60; i++) {
+      const x = lo + ((hi - lo) * i) / 60;
+      points.push([x, at(x)]);
+    }
+    const svg = $("chart-" + greek);
+    if (!(S > 0) || points.some((p) => !Number.isFinite(p[1]))) { svg.innerHTML = ""; return; }
+    const ys = points.map((p) => p[1]).concat([0]);
+    let yMin = Math.min(...ys), yMax = Math.max(...ys);
+    if (yMax - yMin < 1e-12) { yMin -= 1; yMax += 1; }
+    const px = (x) => L + ((x - lo) / (hi - lo)) * (W - L - R);
+    const py = (y) => T + ((yMax - y) / (yMax - yMin)) * (H - T - B);
+    const path = points.map((p, i) => (i ? "L" : "M") + px(p[0]).toFixed(1) + " " + py(p[1]).toFixed(1)).join(" ");
+    const short = (y) => num(y, Math.abs(y) >= 1 ? 2 : 4);
+    const name = { delta: "Δ", gamma: "Γ", theta: "Θ per day", vega: "V per IV pt", rho: "ρ per rate pt" }[greek];
+    svg.innerHTML =
+      `<line class="axis" x1="${L}" x2="${W - R}" y1="${py(0)}" y2="${py(0)}"/>` +
+      `<line class="axis" x1="${L}" x2="${L}" y1="${T}" y2="${H - B}"/>` +
+      `<line class="axis" x1="${px(state.strike)}" x2="${px(state.strike)}" y1="${T}" y2="${H - B}" stroke-dasharray="2 2"/>` +
+      `<path class="curve" d="${path}"/>` +
+      `<circle class="dot" cx="${px(S).toFixed(1)}" cy="${py(at(S)).toFixed(1)}" r="3.5"/>` +
+      `<text x="${L - 2}" y="${T + 6}" text-anchor="end">${short(yMax)}</text>` +
+      `<text x="${L - 2}" y="${H - B}" text-anchor="end">${short(yMin)}</text>` +
+      `<text x="${L + 1}" y="${H - B + 9}">${money(lo, 0)}</text>` +
+      `<text x="${W - R}" y="${H - B + 9}" text-anchor="end">${money(hi, 0)}</text>` +
+      `<text x="${(L + W - R) / 2}" y="${H - 2}" text-anchor="middle">stock price → ${name} of the long ${state.kind === "put" ? "put" : "call"}</text>`;
+  }
+
+  function renderChart(greek) {
+    if (state.mode === "market") return renderMarketChart(greek);
+    if (impossible(state)) { $("chart-" + greek).innerHTML = ""; return; } // v1.2: no curve from impossible Greeks
+    const [key, lo, hi] = CHART_X[greek];
+    const W = 200, H = 90, L = 30, R = 6, T = 6, B = 22;
+    const points = [];
+    for (let i = 0; i <= 40; i++) {
+      const x = lo + ((hi - lo) * i) / 40;
+      points.push([x, state.side * 100 * contribution(greek, Object.assign({}, state, { [key]: x }))]);
+    }
+    const ys = points.map((p) => p[1]).concat([0]);
+    let yMin = Math.min(...ys), yMax = Math.max(...ys);
+    if (yMax - yMin < 1e-9) { yMin -= 1; yMax += 1; }
+    const px = (x) => L + ((x - lo) / (hi - lo)) * (W - L - R);
+    const py = (y) => T + ((yMax - y) / (yMax - yMin)) * (H - T - B);
+    const path = points.map((p, i) => (i ? "L" : "M") + px(p[0]).toFixed(1) + " " + py(p[1]).toFixed(1)).join(" ");
+    const value = state[key];
+    const inside = value >= lo && value <= hi;
+    let marker;
+    if (inside) {
+      const cy = state.side * 100 * contribution(greek, state);
+      marker = `<circle class="dot" cx="${px(value).toFixed(1)}" cy="${py(cy).toFixed(1)}" r="3.5"/>`;
+    } else {
+      // The current value is off the chart: an arrow at the edge instead of a dot pinned to the wrong place
+      const right = value > hi;
+      const x = right ? W - R - 2 : L + 2;
+      const d = right ? -6 : 6;
+      marker =
+        `<path class="dot off" d="M${x} ${T + 4} l${d} -4 v8 z"/>` +
+        `<text class="off" x="${right ? x - 8 : x + 8}" y="${T + 7}" text-anchor="${right ? "end" : "start"}">off chart</text>`;
+    }
+    const label = { dS: "stock move ($)", dt: "days passed", dIV: "IV change (pts)", dr: "rate change (pts)" }[key];
+    $("chart-" + greek).innerHTML =
+      `<line class="axis" x1="${L}" x2="${W - R}" y1="${py(0)}" y2="${py(0)}"/>` +
+      `<line class="axis" x1="${L}" x2="${L}" y1="${T}" y2="${H - B}"/>` +
+      `<path class="curve" d="${path}"/>` +
+      marker +
+      `<text x="${L - 2}" y="${T + 6}" text-anchor="end">${money(yMax, 0)}</text>` +
+      `<text x="${L - 2}" y="${H - B}" text-anchor="end">${money(yMin, 0)}</text>` +
+      `<text x="${L + 1}" y="${H - B + 9}">${num(lo, 0)}</text>` +
+      `<text x="${W - R}" y="${H - B + 9}" text-anchor="middle">${num(hi, 0)}</text>` +
+      `<text x="${(L + W - R) / 2}" y="${H - 2}" text-anchor="middle">${label} → your P/L per contract</text>`;
+  }
+
+  // A value typed past a slider's ends is used as typed; say so, since the slider can't show it
+  // A field whose value a warning already calls impossible gets no range note: one message per problem.
+  // (A sign warning is a different problem, so it doesn't hide a range note.)
+  function rangeNotes() {
+    const notes = [];
+    const warned = warnedKeys(state);
+    for (const el of root.querySelectorAll('input[type="range"][data-key]')) {
+      const key = el.dataset.key, v = state[key];
+      if (state.mode === "market" && GREEKS.includes(key)) continue; // computed, and their sliders are hidden
+      if (warned.has(key) || notes.some((n) => n.key === key) || !Number.isFinite(v)) continue;
+      const lo = Number(el.min), hi = Number(el.max);
+      if (v < lo || v > hi) {
+        const label = el.getAttribute("aria-label");
+        notes.push({ key, text: `${label} ${plain(v, 4)} is past the slider (${plain(lo, 4)} to ${plain(hi, 4)}); the typed value is used.` });
+      }
+    }
+    return notes.map((n) => n.text);
+  }
+
+  function render() {
+    const market = state.mode === "market";
+    page.dataset.mode = state.mode;
+    $("premium").textContent = Number.isFinite(state.premium)
+      ? `${money(state.premium, 4)} (${money(state.premium * 100)} a contract)` : "—";
+    const r = compute(state);
+    const changes = {
+      delta: "Stock " + trim(state.dS, 2, 2).replace(/^([+−]?)/, "$1$"),
+      gamma: "Stock " + trim(state.dS, 2, 2).replace(/^([+−]?)/, "$1$"),
+      theta: days(state.dt),
+      vega: "IV " + trim(state.dIV, 1, 3) + " pts",
+      rho: "Rate " + trim(state.dr, 2, 3) + " pts",
+    };
+    for (const g of GREEKS) {
+      $("v-" + g).textContent = num(state[g], 4);
+      $("ch-" + g).textContent = changes[g];
+      $("p-" + g).textContent = signedMoney(r.parts[g], 4);
+      $("pl-" + g).textContent = signedMoney(r.pl[g]);
+      renderChart(g);
+    }
+    $("p-total").textContent = signedMoney(r.total, 4);
+    $("pl-total").textContent = signedMoney(r.plTotal);
+
+    const kind = state.kind === "put" ? "put" : "call";
+    $("summary").textContent = summaryText(state, r); // v1.2: shared with the Friendly view
+
+    // The sign tables mark your row (long or short, call or put)
+    const row = (state.side < 0 ? "short-" : "long-") + kind;
+    for (const tr of root.querySelectorAll(".signs tr[data-row]")) tr.classList.toggle("mine", tr.dataset.row === row);
+
+    // Warnings: inputs one option can't have. Range notes: valid values the sliders can't show (screen only)
+    for (const [id, list] of [["warnings", warnings(state)], ["range-notes", rangeNotes()]]) {
+      const ul = $(id);
+      ul.hidden = list.length === 0;
+      ul.innerHTML = "";
+      for (const text of list) {
+        const li = document.createElement("li");
+        li.textContent = text;
+        ul.appendChild(li);
+      }
+    }
+
+    const g = gr1(state);
+    const seller = state.side < 0;
+    const v = $("gr1-verdict");
+    v.textContent = g.verdict;
+    v.className = "verdict " + (g.verdict === "—" ? "NONE" : g.verdict);
+    $("gr1-intro").innerHTML = seller
+      ? 'As the seller you collect <b data-greek="theta">theta</b> every day, but every stock move costs you <b data-greek="gamma">gamma</b>.'
+      : 'As the buyer you pay <b data-greek="theta">theta</b> every day, and every stock move earns you <b data-greek="gamma">gamma</b>.';
+    $("gr1-be").textContent = money(g.breakEven);
+    $("gr1-move").textContent = money(g.move);
+    $("gr1-ratio-label").textContent = seller ? "Ratio: break-even ÷ expected move" : "Ratio: expected move ÷ break-even";
+    $("gr1-ratio").textContent = Number.isFinite(g.shown) ? g.shown.toFixed(2) + "x" : "—";
+    $("gr1-theta").textContent = market ? signedMoney(g.theta, 4) : "";
+    const caveat = $("gr1-caveat");
+    caveat.hidden = !g.carry;
+    caveat.textContent = g.carry
+      ? `At rates above zero, interest can be a big part of this theta: for the ${seller ? "seller" : "buyer"}, a fairly priced ${kind} ` +
+        `may read ${(kind === "put") === seller ? "below" : "above"} 1.00x. Read this verdict with care.`
+      : "";
+    $("gr1-meaning").textContent =
+      g.verdict === "—"
+        ? "Needs a positive gamma, a negative theta, a stock price and an expected volatility."
+        : seller
+          ? { PASS: "If the stock moves as you expect, the theta you collect covers a typical day's gamma losses.",
+              WARN: "If the stock moves as you expect, a typical day's gamma losses eat most of the theta you collect.",
+              FAIL: "If the stock moves as you expect, a typical day's gamma losses are bigger than the theta you collect." }[g.verdict]
+          : { PASS: "If the stock moves as you expect, a typical day's gamma gains cover the theta you pay.",
+              WARN: "If the stock moves as you expect, a typical day's gamma gains cover only part of the theta you pay.",
+              FAIL: "If the stock moves as you expect, the theta you pay is bigger than a typical day's gamma gains." }[g.verdict];
+
+    const g2 = gr2(state);
+    const v2 = $("gr2-verdict");
+    v2.textContent = g2.verdict;
+    v2.className = "verdict " + (g2.verdict === "—" ? "NONE" : g2.verdict);
+    $("gr2-intro").textContent = !seller
+      ? "A seller's check: as a buyer, a move that raises your delta works for you."
+      : kind === "put"
+        ? "You sold a put: a drop moves it toward the money."
+        : "You sold a call: a rise moves it toward the money.";
+    $("gr2-now").textContent = num(state.delta, 4);
+    $("gr2-after-label").textContent = `Delta after the stock ${g2.dir < 0 ? "drops" : "rises"} ${money(g2.move)}` +
+      (market ? " (Black-Scholes)" : " (Δ + Γ·move)");
+    $("gr2-after").textContent = Number.isFinite(g2.after) ? num(g2.after, 2) : "—";
+    $("gr2-meaning").textContent = {
+      "—": seller ? "Needs a delta, a stock price and an expected volatility." : "",
+      PASS: "After a typical day against you, delta stays at 0.30 or less: the strike has room.",
+      WARN: "After a typical day against you, delta passes 0.30: the strike is getting close.",
+      FAIL: "After a typical day against you, delta tops 0.40: near the money, assignment risk is real.",
+    }[g2.verdict];
+
+    // v1.2: GR3 and GR4, filled by app.js the same way as in the Friendly view
+    fillGr3Gr4($, state);
+  }
+
+  // Recompute, refill the boxes (except the one being typed in) and draw
+  function update(except) {
+    syncMarket();
+    writeInputs(except);
+    render();
+  }
+
+  function onInput(event) {
+    const el = event.target;
+    const value = parseFloat(el.value);
+    if (!Number.isFinite(value)) return; // keep the last good value while someone is typing
+    const key = el.dataset.key;
+    if (state.mode === "market" && GREEKS.includes(key)) return; // computed in Market mode
+    state[key] = value;
+    update(el);
+  }
+
+  function reset() {
+    Object.assign(state, SAMPLE, { mode: state.mode });
+    update(null);
+  }
+
+  // Market → Greeks carries the computed Greeks over (rounded as shown); Greeks → Market recomputes them
+  function setMode(mode) {
+    if (mode === state.mode) return;
+    if (mode === "greeks") for (const k of GREEKS) if (Number.isFinite(state[k])) state[k] = Number(state[k].toFixed(4));
+    state.mode = mode;
+    update(null);
+  }
+
+  // The Greek under the mouse, else the one with keyboard focus (a scroll moves content under a still mouse)
+  function highlightFrom(target) {
+    const greekOf = (el) => (el && el.closest ? el.closest("[data-greek]") : null);
+    const t = greekOf(target) || greekOf(root.activeElement);
+    if (t) page.dataset.hl = t.dataset.greek;
+    else delete page.dataset.hl;
+  }
+
+  function init() {
+    for (const el of root.querySelectorAll("input[data-key]")) {
+      el.addEventListener("input", onInput);
+      // Leaving a blank or unreadable box puts the value in use back into it
+      el.addEventListener("change", () => { if (!Number.isFinite(parseFloat(el.value))) el.value = String(state[el.dataset.key]); });
+    }
+    for (const el of root.querySelectorAll('input[name="side"]')) {
+      el.addEventListener("change", () => { state.side = Number(el.value); render(); });
+    }
+    for (const el of root.querySelectorAll('input[name="kind"]')) {
+      el.addEventListener("change", () => { state.kind = el.value; update(null); });
+    }
+    for (const el of root.querySelectorAll('input[name="mode"]')) {
+      el.addEventListener("change", () => setMode(el.value));
+    }
+    $("reset").addEventListener("click", reset);
+    root.addEventListener("mouseover", (e) => highlightFrom(e.target));
+    root.addEventListener("focusin", (e) => highlightFrom(e.target));
+    root.addEventListener("focusout", () => delete page.dataset.hl);
+    window.addEventListener("beforeprint", () => delete page.dataset.hl);
+    update(null);
+  }
+
+  init();
+  return { state, update };
+}
 </script>
 </body>
 </html>

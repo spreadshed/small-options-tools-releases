@@ -25,4 +25,4 @@ A new, friendlier layout: pick your position, see your P/L and where it comes fr
 
 Free for noncommercial use under the PolyForm Noncommercial License 1.0.0. Educational tool, not financial advice.
 
-SHA-256: `TBD`
+SHA-256: `773d766ec3c054cbbfa37c0ae1859aeccdcd9ff1b65c293a092a40f415f337bc`
