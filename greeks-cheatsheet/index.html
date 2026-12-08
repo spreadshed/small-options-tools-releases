@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="What each option Greek means and what it does to your option's price. Prints as a one-page poster.">
-<title>Greeks Cheatsheet v1.2</title>
+<title>Greeks Cheatsheet v1.2.1</title>
 <style>
 /* One color per Greek, always next to its name. Red, amber and green are only for PASS / WARN / FAIL;
    P/L amounts carry a + or − sign in plain ink. */
@@ -150,6 +150,8 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent-soft); outli
 .res.editing .bar { display: none; }
 .res.editing .part { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) 66px; padding: 5px 8px; }
 .res.editing .part .nm small { font-size: 0.7rem; }
+/* At or past expiration the Greeks' breakdown no longer applies: it stays readable but steps back */
+.res.expired .part { opacity: 0.5; }
 /* A narrow P/L panel (the 3-column desktop around 1100 px): each Greek's slider and box get their own full-width row */
 .res { container-type: inline-size; }
 @container (max-width: 420px) {
@@ -374,7 +376,7 @@ body.demo .demo-active { outline: 3px solid var(--c, var(--accent)); outline-off
 </style>
 </head>
 <body>
-<!-- Greeks Cheatsheet v1.2 (2026-12-06). Required Notice: Copyright 2026 spreadshed (https://github.com/spreadshed). Free for noncommercial use under the PolyForm Noncommercial License 1.0.0: https://polyformproject.org/licenses/noncommercial/1.0.0 -->
+<!-- Greeks Cheatsheet v1.2.1 (2026-12-07). Required Notice: Copyright 2026 spreadshed (https://github.com/spreadshed). Free for noncommercial use under the PolyForm Noncommercial License 1.0.0: https://polyformproject.org/licenses/noncommercial/1.0.0 -->
 <div class="app" id="app">
   <header>
     <div class="brand"><h1>Greeks Cheatsheet</h1><p>Greeks, explained: move the stock, the clock or volatility, and see what each Greek does to you.</p></div>
@@ -385,7 +387,7 @@ body.demo .demo-active { outline: 3px solid var(--c, var(--accent)); outline-off
       <label><input type="radio" name="position" id="pos-long-put" data-side="1" data-kind="put"><span>Buy put</span></label>
     </div>
     <div class="spacer"></div>
-    <span class="handle">@TheSpreadShed · v1.2</span>
+    <span class="handle">@TheSpreadShed · v1.2.1</span>
     <div class="seg viewseg" role="radiogroup" aria-label="View">
       <label><input type="radio" name="view" id="view-friendly" value="friendly" autocomplete="off" checked><span>Friendly</span></label>
       <label><input type="radio" name="view" id="view-poster" value="poster" autocomplete="off"><span>Poster</span></label>
@@ -450,7 +452,7 @@ body.demo .demo-active { outline: 3px solid var(--c, var(--accent)); outline-off
       <label class="gedit"><span class="name">ρ rho ($/rate pt)</span><input type="range" data-key="rho" min="-3" max="3" step="0.0001" aria-label="ρ rho ($/rate pt)"><input type="number" data-key="rho" min="-3" max="3" step="0.0001" aria-label="ρ rho ($/rate pt) value"></label>
       <b class="val num" id="pl-rho"></b>
     </div></div>
-    <p class="total num">Total <span id="p-total"></span> a share</p>
+    <p class="total num">Greeks estimate, total <span id="p-total"></span> a share</p>
     <div class="payoff" id="payoff-box">
       <div class="row"><p class="label">P/L by stock price</p><span class="legend" id="payoff-legend"></span></div>
       <svg class="chart" id="payoff" viewBox="0 0 400 130" role="img" aria-label="Your P/L per contract across stock prices"></svg>
@@ -617,7 +619,7 @@ Put:  ρ = −K·T·e^(−rT)·N(−d2)
   </section>
 
   <footer>
-    <span>Greeks Cheatsheet v1.2 · 2026-12-06 · Black-Scholes, no dividends</span>
+    <span>Greeks Cheatsheet v1.2.1 · 2026-12-07 · Black-Scholes, no dividends</span>
     <span>Educational tool, not financial advice. Always confirm numbers with your broker.</span>
     <span>Required Notice: Copyright 2026 spreadshed (https://github.com/spreadshed). Free for noncommercial use under the PolyForm Noncommercial License 1.0.0: https://polyformproject.org/licenses/noncommercial/1.0.0</span>
   </footer>
@@ -769,6 +771,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4p
   .warnings li + li::before { content: " · "; }
   /* v1.2: GR3 and GR4 print compact (title, verdict, numbers) so the poster stays one page */
   #gr3 > p, #gr4 > p { display: none; }
+  .exact-row { display: none; } /* v1.2.1: on paper the summary below the table states the exact P/L */
   #gr3 .kv tbody, #gr4 .kv tbody { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; }
   #gr3 .kv tr, #gr4 .kv tr { display: flex; justify-content: space-between; gap: 6px; }
 }
@@ -785,13 +788,13 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4p
 </style>
 <div class="page" id="poster-page">
 <!-- Poster view: the v1.1 page body, in a shadow root (see poster/app.js). Changes from v1.1: the view switch in
-     the band and the GR3 and GR4 boxes, side by side under the dial. -->
+     the band, the GR3 and GR4 boxes side by side under the dial, and the exact row under the P/L total. -->
 <header class="band">
   <div>
     <h1>Greeks Cheatsheet</h1>
     <p class="sub">What each Greek measures, and what it does to your option's price. Move a slider and watch the numbers change.</p>
   </div>
-  <div class="brand">@TheSpreadShed<span>v1.2</span>
+  <div class="brand">@TheSpreadShed<span>v1.2.1</span>
     <div class="viewswitch" role="radiogroup" aria-label="View"><label><input type="radio" name="view" id="pview-friendly" value="friendly">Friendly</label><label><input type="radio" name="view" id="pview-poster" value="poster" checked>Poster</label></div>
   </div>
 </header>
@@ -825,7 +828,8 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4p
         <tr data-greek="vega"><td><b>V Vega</b></td><td id="v-vega"></td><td id="ch-vega"></td><td id="p-vega"></td><td id="pl-vega"></td></tr>
         <tr data-greek="rho"><td><b>ρ Rho</b></td><td id="v-rho"></td><td id="ch-rho"></td><td id="p-rho"></td><td id="pl-rho"></td></tr>
       </tbody>
-      <tfoot><tr><td><b>Total</b></td><td></td><td></td><td id="p-total"></td><td id="pl-total"></td></tr></tfoot>
+      <tfoot><tr><td><b>Total, Greeks estimate</b></td><td></td><td></td><td id="p-total"></td><td id="pl-total"></td></tr>
+        <tr class="only-market exact-row"><td><b>Exact (Black-Scholes)</b></td><td></td><td></td><td id="p-exact"></td><td id="pl-exact"></td></tr></tfoot>
     </table>
     <p class="summary" id="summary"></p>
   </section>
@@ -966,7 +970,7 @@ Put:  ρ = −K·T·e^(−rT)·N(−d2)
 </main>
 
 <footer>
-  <span>Greeks Cheatsheet v1.2 · 2026-12-06</span>
+  <span>Greeks Cheatsheet v1.2.1 · 2026-12-07</span>
   <span>Educational tool, not financial advice. Always confirm numbers with your broker.</span>
   <span>Required Notice: Copyright 2026 spreadshed (https://github.com/spreadshed). Free for noncommercial use under the PolyForm Noncommercial License 1.0.0: https://polyformproject.org/licenses/noncommercial/1.0.0</span>
 </footer>
@@ -1201,7 +1205,9 @@ function warnings(s) {
     if (!(s.days > 0)) w.push(`Days to expiry ${plain(s.days, 4)}: must be above 0.`);
     if (!(s.iv > 0)) w.push(`IV ${plain(s.iv, 4)}%: must be above 0.`);
     else if (!(s.iv + s.dIV > 0)) w.push(`IV ${plain(s.iv, 4)}% with a change of ${plain(s.dIV, 4)} pts leaves no volatility: the IV after the change must stay above 0.`);
-    if (s.strike > 0 && s.days > 0 && s.dt > s.days) w.push("Days passed goes past expiration; the shortcut doesn't apply there.");
+    if (s.strike > 0 && s.days > 0 && s.dt >= s.days)
+      w.push(s.dt > s.days ? "Days passed goes past expiration: the option is worth its intrinsic value, and the Greeks' shortcut doesn't apply there."
+        : "At expiration: the option is worth its intrinsic value, and the Greeks' shortcut doesn't apply there.");
   } else if (s.kind === "call" && s.theta > 0) {
     w.push("A call without dividends has a negative theta: check the sign.");
   }
@@ -1216,6 +1222,7 @@ function warnedKeys(s) {
   if (s.vega < 0) keys.add("vega");
   if (s.dt < 0) keys.add("dt");
   if (s.mode === "market") {
+    if (s.days > 0 && s.dt > s.days) keys.add("dt");
     for (const k of ["stock", "strike", "days", "iv"]) if (!(s[k] > 0)) keys.add(k);
     if (s.iv > 0 && !(s.iv + s.dIV > 0)) keys.add("dIV");
   }
@@ -1228,7 +1235,11 @@ const minus = (x) => (x < 0 ? "−" : "");
 const fixed = (x, d) => Math.abs(x).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 const num = (x, d) => (Number.isFinite(x) ? minus(x) + fixed(x, d) : "—");
 const money = (x, d = 2) => (Number.isFinite(x) ? minus(x) + "$" + fixed(x, d) : "—");
-const signedMoney = (x, d = 2) => (x > 0 ? "+" : "") + money(x, d);
+// The sign follows the rounded value: a P/L that rounds to zero reads "$0.00", never "−$0.00" or "+$0.00"
+const signedMoney = (x, d = 2) => {
+  const shown = Math.round(x * 10 ** d) / 10 ** d;
+  return shown === 0 ? money(0, d) : (x > 0 ? "+" : "") + money(x, d);
+};
 // A value as typed, with `min` to `max` decimals. "≈" marks a value the decimals can't show exactly,
 // and a value too small to show at all reads "≈ 0" (never "0 days" or "−0.0").
 function shownAs(x, min, max, plus = false, unit = "") {
@@ -1262,6 +1273,7 @@ const inputsFor = (key) => document.querySelectorAll(`input[data-key="${key}"]`)
 
 function writeInputs(except) {
   const market = state.mode === "market";
+  syncDaysPassedMax(document, state);
   for (const el of document.querySelectorAll("input[data-key]")) {
     const key = el.dataset.key;
     const computed = market && GREEKS.includes(key);
@@ -1281,14 +1293,48 @@ function writeInputs(except) {
 const positionId = (side, kind) => `pos-${side < 0 ? "short" : "long"}-${kind === "put" ? "put" : "call"}`;
 
 // The sentence under the P/L, in either view. No estimate when an input is impossible (the warnings name it).
+// Market mode leads with the exact Black-Scholes P/L, which can't pass what the option can do (a short never gains
+// more than its premium); the Greeks' straight-line shortcut follows as the approximation. Greeks mode has no price,
+// so the shortcut is all there is.
 function summaryText(s, r) {
   if (!Number.isFinite(r.total)) return "No estimate: fix the inputs the warning above names.";
   const kind = s.kind === "put" ? "put" : "call";
   const who = s.side < 0 ? `You sold the ${kind}` : `You bought the ${kind}`;
-  const rounded = Math.round(r.plTotal * 100) / 100;
-  const how = rounded > 0 ? `you gain about ${money(rounded)}` : rounded < 0 ? `you lose about ${money(-rounded)}` : "you break even";
-  return `${who}: its price changes by about ${signedMoney(r.total, 4)} a share, so ${how} per contract. ` +
-    "This is the shortcut estimate; it drifts on big moves, close to expiration and past it.";
+  const how = (pl, about = "") => {
+    const rounded = Math.round(pl * 100) / 100;
+    return rounded > 0 ? `you gain ${about}${money(rounded)}` : rounded < 0 ? `you lose ${about}${money(-rounded)}` : "you break even";
+  };
+  const x = exact(s);
+  if (s.mode === "market" && Number.isFinite(x.pl)) {
+    const at = s.dt >= s.days ? "At expiration it is worth its intrinsic value" : `Black-Scholes reprices it at ${signedMoney(x.change, 4)} a share`;
+    return `${who}. ${at}, so ${how(x.pl)} per contract. ` +
+      `The Greeks' shortcut says ${signedMoney(r.plTotal)}; it drifts on big moves, close to expiration and past it.`;
+  }
+  const rough = s.dt > 5 ? " Over that many days theta itself changes, so read it as rough." : "";
+  return `${who}: its price changes by about ${signedMoney(r.total, 4)} a share, so ${how(r.plTotal, "about ")} per contract. ` +
+    "This is the shortcut estimate; it drifts on big moves, close to expiration and past it." + rough;
+}
+
+// The days-passed slider's last stop is the expiry itself (see syncDaysPassedMax); other inputs pass through.
+function daysPassedFrom(el, value, s) {
+  return el.dataset.key === "dt" && el.type === "range" && s.mode === "market" && s.days > 0 ? Math.min(value, s.days) : value;
+}
+
+// Once a days box or slider is committed (change, not each keystroke: typing 30 goes through 3), days passed beyond
+// the days to expiry is pulled back to the expiry, so the slider, the box and the numbers agree. Market mode only.
+function clampDaysPassed(s) {
+  if (s.mode !== "market" || !(s.days > 0) || !(s.dt > s.days)) return false;
+  s.dt = s.days;
+  return true;
+}
+
+// Days passed can't run past expiry in Market mode: its sliders end at the days to expiry (Greeks mode: 0 to 30).
+// Both views; set before the values, so a range input doesn't clamp against the old end.
+// A fractional days to expiry (10.5) rounds the slider's end up to the next whole day; daysPassedFrom() maps that
+// last stop to the expiry itself, so the slider reaches it.
+function syncDaysPassedMax(root, s) {
+  const max = s.mode === "market" && s.days > 0 ? Math.ceil(s.days) : 30;
+  for (const el of root.querySelectorAll('input[data-key="dt"]')) el.max = String(max);
 }
 
 // The GR3 and GR4 boxes, in either view: $ looks up an element by id in that view, s is its state.
@@ -1472,9 +1518,12 @@ function render() {
     state.dIV ? "IV " + trim(state.dIV, 1, 3) + " pts" : null,
     state.dr ? "rates " + trim(state.dr, 2, 3) + " pts" : null,
   ].filter(Boolean);
-  $("hero-cap").textContent = `Your P/L per contract if ${moved.join(", ")}`;
+  // Market mode: the headline is the exact Black-Scholes P/L; the Greeks' estimate (the breakdown's sum) is the line under it
+  const xh = exact(state);
+  $("hero-cap").textContent = `Your P/L per contract if ${moved.join(", ")}` + (market ? " (Black-Scholes)" : " (Greeks estimate)");
   $("p-total").textContent = signedMoney(r.total, 4);
-  $("pl-total").textContent = signedMoney(r.plTotal);
+  $("pl-total").textContent = signedMoney(market ? xh.pl : r.plTotal);
+  $("res").classList.toggle("expired", market && state.days > 0 && state.dt >= state.days);
 
   const kind = state.kind === "put" ? "put" : "call";
   $("summary").textContent = summaryText(state, r);
@@ -1558,7 +1607,7 @@ function render() {
   // Exact reprice (Market mode) and GR3, GR4
   const x = exact(state);
   $("exact").textContent = Number.isFinite(x.pl)
-    ? `Exact reprice (Black-Scholes): ${signedMoney(x.pl)} · option ${signedMoney(x.change, 4)} a share` : "";
+    ? `Greeks estimate: ${signedMoney(r.plTotal)} (the sum of the breakdown below)` : "";
   const pct = (v) => (Number.isFinite(v) ? v.toFixed(1) + "%" : "—");
   const g3 = gr3(state), g4 = gr4(state);
   $("chk-gr3").textContent = pct(g3.shown);
@@ -1692,7 +1741,7 @@ function onInput(event) {
   if (!Number.isFinite(value)) return; // keep the last good value while someone is typing
   const key = el.dataset.key;
   if (state.mode === "market" && GREEKS.includes(key)) return; // computed in Market mode
-  state[key] = value;
+  state[key] = daysPassedFrom(el, value, state);
   update(el);
 }
 
@@ -1706,6 +1755,7 @@ function setMode(mode) {
   if (mode === state.mode) return;
   if (mode === "greeks") for (const k of GREEKS) if (Number.isFinite(state[k])) state[k] = Number(state[k].toFixed(4));
   state.mode = mode;
+  clampDaysPassed(state);
   update(null);
 }
 
@@ -1721,7 +1771,10 @@ function init() {
   for (const el of document.querySelectorAll("input[data-key]")) {
     el.addEventListener("input", onInput);
     // Leaving a blank or unreadable box puts the value in use back into it
-    el.addEventListener("change", () => { if (!Number.isFinite(parseFloat(el.value))) el.value = String(state[el.dataset.key]); });
+    el.addEventListener("change", () => {
+      if (!Number.isFinite(parseFloat(el.value))) el.value = String(state[el.dataset.key]);
+      if (clampDaysPassed(state)) update(null);
+    });
   }
   for (const el of document.querySelectorAll('input[name="position"]')) {
     el.addEventListener("change", () => { state.side = Number(el.dataset.side); state.kind = el.dataset.kind; update(null); });
@@ -1869,6 +1922,7 @@ function posterView(root, page) {
 
   function writeInputs(except) {
     const market = state.mode === "market";
+    syncDaysPassedMax(root, state); // v1.2.1: days passed ends at expiry in Market mode
     for (const el of root.querySelectorAll("input[data-key]")) {
       const key = el.dataset.key;
       const computed = market && GREEKS.includes(key);
@@ -2003,6 +2057,10 @@ function posterView(root, page) {
     }
     $("p-total").textContent = signedMoney(r.total, 4);
     $("pl-total").textContent = signedMoney(r.plTotal);
+    // v1.2.1: the exact Black-Scholes reprice under the Greeks' total (Market mode)
+    const x = exact(state);
+    $("p-exact").textContent = signedMoney(x.change, 4);
+    $("pl-exact").textContent = signedMoney(x.pl);
 
     const kind = state.kind === "put" ? "put" : "call";
     $("summary").textContent = summaryText(state, r); // v1.2: shared with the Friendly view
@@ -2090,7 +2148,7 @@ function posterView(root, page) {
     if (!Number.isFinite(value)) return; // keep the last good value while someone is typing
     const key = el.dataset.key;
     if (state.mode === "market" && GREEKS.includes(key)) return; // computed in Market mode
-    state[key] = value;
+    state[key] = daysPassedFrom(el, value, state);
     update(el);
   }
 
@@ -2104,6 +2162,7 @@ function posterView(root, page) {
     if (mode === state.mode) return;
     if (mode === "greeks") for (const k of GREEKS) if (Number.isFinite(state[k])) state[k] = Number(state[k].toFixed(4));
     state.mode = mode;
+    clampDaysPassed(state);
     update(null);
   }
 
@@ -2119,7 +2178,10 @@ function posterView(root, page) {
     for (const el of root.querySelectorAll("input[data-key]")) {
       el.addEventListener("input", onInput);
       // Leaving a blank or unreadable box puts the value in use back into it
-      el.addEventListener("change", () => { if (!Number.isFinite(parseFloat(el.value))) el.value = String(state[el.dataset.key]); });
+      el.addEventListener("change", () => {
+        if (!Number.isFinite(parseFloat(el.value))) el.value = String(state[el.dataset.key]);
+        if (clampDaysPassed(state)) update(null);
+      });
     }
     for (const el of root.querySelectorAll('input[name="side"]')) {
       el.addEventListener("change", () => { state.side = Number(el.value); render(); });
