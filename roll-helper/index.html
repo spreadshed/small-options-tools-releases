@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Roll a short call or put: net credit or debit, days added and the new breakeven, with a PASS / WARN / FAIL check.">
+<title>Roll Helper v1.0</title>
+<style>
+/* Same palette as Tool 2. Red, amber and green are only for PASS / WARN / FAIL. */
+:root {
+  --bg: #f7f7f8; --card: #ffffff; --ink: #111316; --muted: #6b7079; --line: #e8e9ec; --soft: #f1f2f4;
+  --accent: #4f5bd5; --accent-soft: rgba(79, 91, 213, 0.10); --error: #9c0006;
+  --pass-bg: #c6efce; --pass: #006100; --warn-bg: #ffeb9c; --warn: #9c5700; --fail-bg: #ffc7ce; --fail: #9c0006;
+  --r: 14px; --shadow: 0 1px 2px rgba(16, 18, 22, 0.04), 0 4px 16px rgba(16, 18, 22, 0.04);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c0d0f; --card: #15171a; --ink: #f2f3f5; --muted: #9aa0a8; --line: #24272c; --soft: #1c1f23;
+    --accent: #8b95ff; --accent-soft: rgba(139, 149, 255, 0.14); --error: #ff8a96;
+    --shadow: none; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { font: 15px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+body { margin: 0; }
+h1, h2 { margin: 0; }
+h1 { font-size: 1.5rem; }
+h2 { font-size: 1.05rem; }
+p { margin: 4px 0; }
+.muted { color: var(--muted); }
+.small { font-size: 0.82rem; }
+.num { font-variant-numeric: tabular-nums; }
+
+.app { max-width: 980px; margin: 0 auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+header { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.spacer { flex: 1; }
+.handle { color: var(--muted); font-size: 0.85rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); padding: 16px; }
+
+.setup { display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.legs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.legs .card { display: flex; flex-direction: column; gap: 8px; }
+
+.field { display: flex; flex-direction: column; gap: 3px; font-size: 0.88rem; }
+.field > span { color: var(--muted); font-weight: 600; }
+.field input { font: inherit; font-size: 1rem; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-width: 0; }
+.field input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.field input[aria-invalid="true"] { border-color: var(--error); }
+.err { color: var(--error); min-height: 0; }
+.err:empty { display: none; }
+
+.seg { display: inline-flex; background: var(--soft); border-radius: 10px; padding: 3px; align-self: center; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg span { display: block; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; color: var(--muted); }
+.seg input:checked + span { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+.seg input:focus-visible + span { outline: 2px solid var(--accent); }
+.btn { font: inherit; color: var(--accent); background: var(--accent-soft); border: 0; border-radius: 8px; padding: 6px 12px; cursor: pointer; align-self: center; }
+
+.result table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; }
+.result th, .result td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.result th { width: 34%; color: var(--muted); font-weight: 600; }
+.result td { font-size: 1.05rem; }
+.check { display: flex; gap: 12px; align-items: flex-start; }
+.badge { display: inline-block; min-width: 108px; text-align: center; font-weight: 700; padding: 6px 10px; border-radius: 8px; background: var(--soft); color: var(--muted); }
+.badge.pass { background: var(--pass-bg); color: var(--pass); }
+.badge.warn { background: var(--warn-bg); color: var(--warn); }
+.badge.fail { background: var(--fail-bg); color: var(--fail); }
+
+footer { display: flex; flex-direction: column; gap: 2px; color: var(--muted); font-size: 0.78rem; }
+
+@media (max-width: 720px) {
+  .app { padding: 12px; }
+  .legs { grid-template-columns: 1fr; }
+  .setup { flex-direction: column; align-items: stretch; }
+  .seg, .btn { align-self: flex-start; }
+  .result th { width: 45%; }
+  .check { flex-direction: column; }
+}
+
+@media print {
+  @page { margin: 12mm; }
+  :root { --bg: #fff; --card: #fff; --ink: #000; --muted: #444; --line: #ccc; --soft: #fff; --shadow: none; color-scheme: light; }
+  html { font-size: 12px; }
+  .app { max-width: none; padding: 0; gap: 10px; }
+  .btn { display: none; }
+  .card { break-inside: avoid; padding: 10px 12px; }
+  .field input { border: 0; padding: 0; background: none; }
+  .field input::-webkit-inner-spin-button, .field input::-webkit-outer-spin-button,
+  .field input::-webkit-calendar-picker-indicator { -webkit-appearance: none; display: none; }
+  .field input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+  .seg input:not(:checked) + span { display: none; }
+  .badge, .badge.pass, .badge.warn, .badge.fail { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<!-- Roll Helper v1.0 (2026-12-14). Required Notice: Copyright 2026 spreadshed (https://github.com/spreadshed). Free for noncommercial use under the PolyForm Noncommercial License 1.0.0: https://polyformproject.org/licenses/noncommercial/1.0.0 -->
+<div class="app" id="app">
+  <header>
+    <div class="brand">
+      <h1>Roll Helper</h1>
+      <p>My short call or put is under pressure: what does rolling it get me?</p>
+    </div>
+    <div class="spacer"></div>
+    <span class="handle">@TheSpreadShed · v1.0</span>
+  </header>
+
+  <section class="card setup" id="setup">
+    <div class="seg" role="radiogroup" aria-label="Option you sold">
+      <label><input type="radio" name="kind" id="kind-call" value="call"><span>Short call</span></label>
+      <label><input type="radio" name="kind" id="kind-put" value="put"><span>Short put</span></label>
+    </div>
+    <label class="field"><span>Contracts</span>
+      <input type="number" id="contracts" data-key="contracts" min="1" step="1" inputmode="numeric">
+      <small class="err" id="contracts-err"></small></label>
+    <label class="field"><span>Fees per contract per leg ($)</span>
+      <input type="number" id="fee" data-key="fee" min="0" step="0.01" inputmode="decimal">
+      <small class="err" id="fee-err"></small></label>
+    <div class="spacer"></div>
+    <button type="button" class="btn" id="reset">Reset example</button>
+  </section>
+
+  <div class="legs">
+    <section class="card" id="current">
+      <h2>Current option</h2>
+      <p class="muted">The one you sold and would buy back now.</p>
+      <label class="field"><span>Strike ($)</span>
+        <input type="number" id="curStrike" data-key="curStrike" min="0" step="0.5" inputmode="decimal">
+        <small class="err" id="curStrike-err"></small></label>
+      <label class="field"><span>Expiration</span>
+        <input type="date" id="curExp" data-key="curExp">
+        <small class="err" id="curExp-err"></small></label>
+      <label class="field"><span>Buy-back price ($ per share)</span>
+        <input type="number" id="curBuy" data-key="curBuy" min="0" step="0.01" inputmode="decimal">
+        <small class="err" id="curBuy-err"></small></label>
+      <label class="field"><span>Original premium ($ per share)</span>
+        <input type="number" id="orig" data-key="orig" min="0" step="0.01" inputmode="decimal">
+        <small class="err" id="orig-err"></small></label>
+    </section>
+
+    <section class="card" id="new">
+      <h2>New option</h2>
+      <p class="muted">The one you would sell instead.</p>
+      <label class="field"><span>Strike ($)</span>
+        <input type="number" id="newStrike" data-key="newStrike" min="0" step="0.5" inputmode="decimal">
+        <small class="err" id="newStrike-err"></small></label>
+      <label class="field"><span>Expiration</span>
+        <input type="date" id="newExp" data-key="newExp">
+        <small class="err" id="newExp-err"></small></label>
+      <label class="field"><span>Sell price ($ per share)</span>
+        <input type="number" id="newSell" data-key="newSell" min="0" step="0.01" inputmode="decimal">
+        <small class="err" id="newSell-err"></small></label>
+    </section>
+  </div>
+
+  <section class="card result" id="result" aria-live="polite">
+    <h2>The roll</h2>
+    <table class="num">
+      <tr><th id="net-label">Net credit</th><td id="net-share">—</td><td id="net-total">—</td></tr>
+      <tr><th>Days added</th><td id="days" colspan="2">—</td></tr>
+      <tr><th>Total kept</th><td id="kept" colspan="2">—</td></tr>
+      <tr><th>New breakeven</th><td id="breakeven">—</td><td id="breakeven-how" class="muted">—</td></tr>
+    </table>
+    <div class="check">
+      <span class="badge" id="rl1-verdict">—</span>
+      <div>
+        <strong>RL1 Net credit or debit</strong>
+        <p id="rl1-reason" class="muted">—</p>
+        <p class="muted small">PASS at a net credit. WARN for a debit up to 10% of the original premium (<span id="rl1-limit">—</span> a share). FAIL above.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Roll Helper v1.0 · 2026-12-14 · net amounts after fees</span>
+    <span>Educational tool, not financial advice. Always confirm numbers with your broker.</span>
+    <span>Required Notice: Copyright 2026 spreadshed (https://github.com/spreadshed). Free for noncommercial use under the PolyForm Noncommercial License 1.0.0: https://polyformproject.org/licenses/noncommercial/1.0.0</span>
+  </footer>
+</div>
+<script>
+"use strict";
+const SAMPLE = {kind: "call", contracts: 1, fee: 0.65, curStrike: 105, curExp: "2026-12-18", curBuy: 3.2, orig: 1.66, newStrike: 110, newExp: "2027-01-15", newSell: 3.4};
+const RL1_MAX_DEBIT = 0.1;
+// Roll Helper v1.0: roll math for a short call or put.
+// Net per share = new sell − buy-back − 2 × fee ÷ 100; totals × 100 × contracts.
+// Total kept = original premium + net. Breakeven: call = new strike + kept, put = new strike − kept.
+// RL1 (per share): PASS at net ≥ 0, WARN for a debit up to RL1_MAX_DEBIT × original premium, FAIL above.
+
+const FIELDS = ["contracts", "fee", "curStrike", "curExp", "curBuy", "orig", "newStrike", "newExp", "newSell"];
+const MINUS = "−";
+const DAY_MS = 86400000;
+
+const $ = (id) => document.getElementById(id);
+const round6 = (x) => Math.round(x * 1e6) / 1e6;
+
+function fixed(x, digits) {
+  const f = 10 ** digits;
+  return (Math.round((Math.abs(x) + Number.EPSILON) * f) / f).toFixed(digits);
+}
+function money(x, digits = 2) {
+  const [whole, frac] = fixed(x, digits).split(".");
+  return "$" + whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (frac ? "." + frac : "");
+}
+function signed(x, digits) {
+  const r = round6(x);
+  return (r < 0 ? MINUS : "+") + money(x, digits);
+}
+
+function dayNumber(value) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return null;
+  const t = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+  return Number.isNaN(t) ? null : Math.round(t / DAY_MS);
+}
+
+// Read every input. Returns {values, blank, errors}: blank lists required inputs left empty,
+// errors maps an input to its message.
+function readInputs() {
+  const values = { kind: $("kind-put").checked ? "put" : "call" };
+  const blank = [];
+  const errors = {};
+  for (const key of FIELDS) {
+    const el = $(key);
+    if (el.type === "date") {
+      if (el.value === "") { blank.push(key); continue; }
+      values[key] = dayNumber(el.value);
+      if (values[key] === null) errors[key] = "Enter a date.";
+      continue;
+    }
+    if (el.validity.badInput) { errors[key] = "Enter a number."; continue; }
+    if (el.value === "") {
+      if (key === "fee") values.fee = 0;  // optional, default 0
+      else blank.push(key);
+      continue;
+    }
+    values[key] = Number(el.value);
+  }
+  const v = values;
+  const check = (key, ok, msg) => { if (key in v && !(key in errors) && !ok(v[key])) errors[key] = msg; };
+  check("contracts", (x) => Number.isInteger(x) && x >= 1, "Enter a whole number of contracts (1 or more).");
+  check("fee", (x) => x >= 0, "Fees can't be negative.");
+  check("curStrike", (x) => x > 0, "Enter a strike above 0.");
+  check("newStrike", (x) => x > 0, "Enter a strike above 0.");
+  check("curBuy", (x) => x >= 0, "A price can't be negative.");
+  check("newSell", (x) => x >= 0, "A price can't be negative.");
+  check("orig", (x) => x > 0, "Enter the premium you received (above 0).");
+  if (v.curExp != null && v.newExp != null && !errors.curExp && !errors.newExp && v.newExp < v.curExp) {
+    errors.newExp = "The new expiration can't be before the current one.";
+  }
+  return { values, blank, errors };
+}
+
+// The roll math, on valid inputs.
+function roll(v) {
+  const net = v.newSell - v.curBuy - (2 * v.fee) / 100;
+  const kept = v.orig + net;
+  const limit = RL1_MAX_DEBIT * v.orig;
+  let rl1;
+  if (round6(net) >= 0) rl1 = "PASS";
+  else if (round6(-net) <= round6(limit)) rl1 = "WARN";
+  else rl1 = "FAIL";
+  return {
+    net,
+    total: net * 100 * v.contracts,
+    days: v.newExp - v.curExp,
+    kept,
+    breakeven: v.kind === "call" ? v.newStrike + kept : v.newStrike - kept,
+    limit,
+    rl1,
+  };
+}
+
+const REASONS = {
+  PASS: "The roll pays you a net credit.",
+  WARN: "A small debit: you pay a little to move the option.",
+  FAIL: "The debit is larger than the limit: you pay to keep the problem.",
+};
+
+function setBadge(verdict) {
+  const b = $("rl1-verdict");
+  b.textContent = verdict;
+  b.className = "badge" + ({ PASS: " pass", WARN: " warn", FAIL: " fail" }[verdict] || "");
+}
+
+function update() {
+  const { values: v, blank, errors } = readInputs();
+  for (const key of FIELDS) {
+    const msg = errors[key] || "";
+    $(key + "-err").textContent = msg;
+    $(key).setAttribute("aria-invalid", msg ? "true" : "false");
+  }
+  $("rl1-limit").textContent = "orig" in v && !errors.orig ? money(RL1_MAX_DEBIT * v.orig, 4) : "—";
+
+  const dash = ["net-share", "net-total", "days", "kept", "breakeven", "breakeven-how"];
+  if (blank.length || Object.keys(errors).length) {
+    for (const id of dash) $(id).textContent = "—";
+    $("net-label").textContent = "Net credit or debit";
+    const state = blank.length ? "ENTER INPUTS" : "CHECK INPUTS";
+    setBadge(state);
+    $("rl1-reason").textContent = blank.length
+      ? "Fill in every input to see the roll."
+      : "Fix the inputs marked in red.";
+    return;
+  }
+
+  const r = roll(v);
+  $("net-label").textContent = round6(r.net) < 0 ? "Net debit" : "Net credit";
+  $("net-share").textContent = signed(r.net, 4) + " a share";
+  $("net-total").textContent = signed(r.total, 2) + " total";
+  $("days").textContent = r.days + (r.days === 1 ? " day" : " days");
+  $("kept").textContent = money(r.kept, 4) + " a share";
+  $("breakeven").textContent = money(r.breakeven, 2);
+  $("breakeven-how").textContent = v.kind === "call"
+    ? `new strike ${money(v.newStrike)} + total kept`
+    : `new strike ${money(v.newStrike)} ${MINUS} total kept`;
+  setBadge(r.rl1);
+  $("rl1-reason").textContent = REASONS[r.rl1];
+}
+
+function load(sample) {
+  $(sample.kind === "put" ? "kind-put" : "kind-call").checked = true;
+  const PRICES = ["fee", "curBuy", "orig", "newSell"];  // shown with cents, as a broker quotes them
+  for (const key of FIELDS) {
+    const v = sample[key];
+    $(key).value = v == null ? "" : PRICES.includes(key) ? Number(v).toFixed(2) : String(v);
+  }
+  update();
+}
+
+document.addEventListener("input", update);
+document.addEventListener("change", update);
+$("reset").addEventListener("click", () => load(SAMPLE));
+load(SAMPLE);
+</script>
+</body>
+</html>
